@@ -85,21 +85,23 @@ public class MigrationTests(DatabaseFixture fixture) : IntegrationTest(fixture)
         db.Exchanges.AddRange(planned, graded, split);
         await db.SaveChangesAsync(Ct);
 
-        static string Snapshot(params (int Slot, int Course)[] rows) => JsonSerializer.Serialize(new
+        static string Snapshot(params (int Slot, int? Course)[] rows) => JsonSerializer.Serialize(new
         {
-            entries = rows.Select(r => new { homeSlotId = r.Slot, homeSlotLabel = "Slot", homeSlotSemester = 3, homeSlotEcts = 5, mode = "AtExchange", partnerCourseId = r.Course, partnerCourseCode = "X", partnerCourseName = "X", awardedEcts = 5.0m }),
+            entries = rows.Select(r => new { homeSlotId = r.Slot, homeSlotLabel = "Slot", homeSlotSemester = 3, homeSlotEcts = 5, mode = r.Course is null ? "AtHome" : "AtExchange", partnerCourseId = r.Course, partnerCourseCode = r.Course is null ? null : "X", partnerCourseName = r.Course is null ? null : "X", awardedEcts = r.Course is null ? (decimal?)null : 5.0m }),
         });
-        // Planned: approved twice (v1: A, B; v2: A, C), then a draft that drops C and adds D. One pre-import backup.
+        // Planned: approved twice (v1: A, B; v2: A, C), then a draft that drops C and adds D. Slot 217 is at home in both. One pre-import backup.
         await db.Database.ExecuteSqlAsync($"""
             INSERT INTO exchange.learning_agreement (exchange_id, status) VALUES ({planned.Id}, 'Submitted'), ({graded.Id}, 'Approved');
             INSERT INTO exchange.learning_agreement_entry (learning_agreement_id, home_slot_id, mode, partner_course_id, awarded_ects)
             SELECT agreement.id, v.slot, 'AtExchange', v.course, 5 FROM exchange.learning_agreement agreement,
                    (VALUES (214, {a}, {planned.Id}), (216, {d}, {planned.Id}), (214, {a}, {graded.Id}), (215, {b}, {graded.Id})) v(slot, course, ex)
             WHERE agreement.exchange_id = v.ex;
+            INSERT INTO exchange.learning_agreement_entry (learning_agreement_id, home_slot_id, mode)
+            SELECT id, 217, 'AtHome' FROM exchange.learning_agreement WHERE exchange_id = {planned.Id};
             INSERT INTO exchange.snapshot (exchange_id, changed_by_id, phase, type, snapshot, created_at) VALUES
-                ({planned.Id}, {coordinator.Id}, 'LearningAgreement', 'Auto', {Snapshot((214, a), (215, b))}::jsonb, now() - interval '3 days'),
+                ({planned.Id}, {coordinator.Id}, 'LearningAgreement', 'Auto', {Snapshot((214, a), (215, b), (217, null))}::jsonb, now() - interval '3 days'),
                 ({planned.Id}, {student.Id}, 'LearningAgreement', 'PreImport', {Snapshot((214, a))}::jsonb, now() - interval '2 days'),
-                ({planned.Id}, {coordinator.Id}, 'LearningAgreement', 'Auto', {Snapshot((214, a), (215, c))}::jsonb, now() - interval '1 day'),
+                ({planned.Id}, {coordinator.Id}, 'LearningAgreement', 'Auto', {Snapshot((214, a), (215, c), (217, null))}::jsonb, now() - interval '1 day'),
                 ({graded.Id}, {coordinator.Id}, 'LearningAgreement', 'Auto', {Snapshot((214, a), (215, b))}::jsonb, now() - interval '1 day');
             INSERT INTO exchange.recognition (exchange_id, status) VALUES ({graded.Id}, 'Rejected');
             INSERT INTO exchange.recognition_entry (recognition_id, learning_agreement_entry_id, enrollment_status, original_grade, ects_grade)
@@ -128,7 +130,7 @@ public class MigrationTests(DatabaseFixture fixture) : IntegrationTest(fixture)
         var v2 = JsonSerializer.Deserialize<LearningAgreementVersionPayload>(versions[2].Payload, JsonHelper.DefaultOptions)!;
         Assert.Equal(LearningAgreementContent.Hash(v2), versions[2].ContentHash);
 
-        var entries = await db.LearningAgreementEntries.Where(e => e.LearningAgreement.ExchangeId == planned.Id)
+        var entries = await db.LearningAgreementEntries.Where(e => e.LearningAgreement.ExchangeId == planned.Id && e.PartnerCourseId != null)
             .Select(e => new { Course = e.PartnerCourseId!.Value, e.IsDeleted, e.AddedInVersion, e.RemovedInVersion })
             .ToListAsync(Ct);
         Assert.Equivalent(new[]
@@ -138,6 +140,9 @@ public class MigrationTests(DatabaseFixture fixture) : IntegrationTest(fixture)
             new { Course = b, IsDeleted = true, AddedInVersion = (int?)1, RemovedInVersion = (int?)2 },          // removed in A1
             new { Course = c, IsDeleted = true, AddedInVersion = (int?)2, RemovedInVersion = (int?)null },       // removal pending
         }, entries);
+        // A slot marked without a course counts as approved since v1, so it is on the official sheet and re-approving adds no version.
+        Assert.Equal(1, await db.LearningAgreementEntries.Where(e => e.LearningAgreement.ExchangeId == planned.Id && e.HomeSlotId == 217)
+            .Select(e => e.AddedInVersion).SingleAsync(Ct));
         Assert.Equal(DocumentStatus.Draft, await db.LearningAgreements.Where(l => l.ExchangeId == planned.Id).Select(l => l.Status).SingleAsync(Ct));
 
         // Graded: the grades moved into the results, which means final recognition had started.

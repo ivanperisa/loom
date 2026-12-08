@@ -68,7 +68,8 @@ internal static class DocumentVersionsData
     /// Amendment numbers used to be recomputed from all snapshots on every read; now they are stored per component.
     /// A live component that is in the latest approval gets the version its current run started in. Earlier runs, and
     /// components that are gone, come back as removed rows (removed in b+1, or pending removal if gone only in the draft),
-    /// which is what the old read-time replay showed.
+    /// which is what the old read-time replay showed. Slots marked without a course get the version their current run
+    /// started in too, otherwise they would count as never approved.
     /// </summary>
     public const string BackfillEntryVersions = Islands + """
         UPDATE exchange.learning_agreement_entry le
@@ -95,6 +96,34 @@ internal static class DocumentVersionsData
                 WHERE le.learning_agreement_id = la.id AND le.home_slot_id = i.slot AND le.partner_course_id = i.course))
           AND EXISTS (SELECT 1 FROM home.slot s WHERE s.id = i.slot)
           AND EXISTS (SELECT 1 FROM partner.course c WHERE c.id = i.course);
+
+        WITH presence AS (
+            SELECT DISTINCT d.exchange_id, d.version_no, (e->>'homeSlotId')::int AS slot
+            FROM exchange.document_version d, jsonb_array_elements(d.payload->'entries') e
+            WHERE d.document = 'LearningAgreement' AND d.kind = 'Approved' AND e->>'partnerCourseId' IS NULL
+        ),
+        latest AS (
+            SELECT exchange_id, max(version_no) AS maxv
+            FROM exchange.document_version
+            WHERE document = 'LearningAgreement' AND kind = 'Approved'
+            GROUP BY exchange_id
+        ),
+        islands AS (
+            SELECT g.exchange_id, g.slot, min(g.version_no) AS a, max(g.version_no) AS b
+            FROM (SELECT p.*, p.version_no - row_number() OVER (PARTITION BY p.exchange_id, p.slot ORDER BY p.version_no) AS grp
+                  FROM presence p) g
+            GROUP BY g.exchange_id, g.slot, g.grp
+        )
+        UPDATE exchange.learning_agreement_entry le
+        SET added_in_version = i.a
+        FROM islands i
+        JOIN latest l ON l.exchange_id = i.exchange_id
+        JOIN exchange.learning_agreement la ON la.exchange_id = i.exchange_id
+        WHERE le.learning_agreement_id = la.id
+          AND le.home_slot_id = i.slot
+          AND le.partner_course_id IS NULL
+          AND NOT le.is_deleted
+          AND i.b = l.maxv;
         """;
 
     /// <summary>
