@@ -216,7 +216,7 @@ function onRoleSaved() {
                     </span>
                   </span>
                   <span
-                    v-if="u.coordinatorRequestStatus === 'Pending'"
+                    v-if="u.coordinatorRequestStatus === 'Pending' && u.role === userRole.Student"
                     class="mt-1 inline-block whitespace-nowrap rounded-full border border-warning-text/35 bg-warning-fill px-2 py-0.5 text-[10px] font-medium text-warning-text"
                   >{{ t('admin.users.coordinatorRequest') }}</span>
                 </div>

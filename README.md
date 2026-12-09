@@ -146,7 +146,17 @@ Merging into `main` migrates the production database. Before it unpacks the new 
 2. takes a backup (`database/backup/backup.sh`, into `~/loom-backups` or `BACKUP_DIR`),
 3. applies the idempotent script in a single transaction.
 
-If the migration fails, nothing is applied, the step fails before unpacking and the old API keeps running. The server needs `psql`, `pg_dump` and `pg_restore`. To approve each deploy by hand, add required reviewers to the `production` environment.
+If the migration fails, nothing is applied, the step fails before unpacking and the old API keeps running. Roll the client back too if it was already deployed: the API and client ship together and don't work across versions. To approve each deploy by hand, add required reviewers to the `production` environment.
+
+The server needs:
+
+- `psql`, `pg_dump` and `pg_restore` at the database server's major version or newer (`postgresql-client-<version>` from the PGDG repository); `pg_dump` refuses an older one.
+- `DB_USERNAME` owning the schemas and tables (`public`, `home`, `partner`, `exchange`), since migrations alter them.
+- A backup folder the SSH user (`USERNAME`) can write to. Without a home directory, set the `BACKUP_DIR` repository variable.
+
+After a successful migration the old API runs against the new schema until it restarts (`restart_required.txt`), so expect errors for a few minutes.
+
+To roll back after a successful migration, restore the backup it took (its file name is in the workflow log as `backup ok: ...`) instead of running Down migrations: stop the API, restore into a new database with `restore.sh`, swap the database names (`ALTER DATABASE ... RENAME TO ...`), then redeploy the previous API and client by re-running their last good workflow runs or reverting the merge. Anything entered since the deploy is lost.
 
 To produce the same SQL by hand:
 
@@ -154,8 +164,6 @@ To produce the same SQL by hand:
 dotnet ef migrations script --idempotent --no-transactions --project server/Loom.Infrastructure --startup-project server/Loom.Infrastructure -o migrations.sql
 psql -v ON_ERROR_STOP=1 -1 -f migrations.sql
 ```
-
-The first deploy from `main` (with a rehearsal on a copy of production and a rollback plan) is described in [`DEPLOYMENT.md`](DEPLOYMENT.md) (Croatian).
 
 ## Running in production
 
