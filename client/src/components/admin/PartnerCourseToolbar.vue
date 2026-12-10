@@ -5,6 +5,7 @@ import SearchInput from '@/components/common/SearchInput.vue'
 import SearchableSelect from '@/components/common/SearchableSelect.vue'
 import ShowDeletedToggle from '@/components/common/ShowDeletedToggle.vue'
 import { MergeIcon } from '@lucide/vue'
+import FilterDisclosure from '@/components/common/FilterDisclosure.vue'
 
 defineProps<{
   search: string
@@ -49,15 +50,16 @@ const levelOptions = computed(() => [
       <SearchInput
         :model-value="search"
         :placeholder="t('admin.institutions.searchCourses')"
-        class="min-w-[160px] flex-1"
+        class="min-w-0 flex-1 sm:min-w-[160px]"
         @update:model-value="emit('update:search', $event)"
       />
+      <FilterDisclosure :active-count="[semester, level].filter((v) => v !== null).length + (showDeleted ? 1 : 0)">
       <SearchableSelect
         :model-value="semester"
         :options="semesterOptions"
         :placeholder="t('admin.institutions.allSemesters')"
         :searchable="false"
-        class="min-w-[130px] max-w-[180px] flex-none"
+        class="w-full sm:w-auto sm:min-w-[130px] sm:max-w-[180px]"
         @update:model-value="emit('update:semester', $event)"
       />
       <SearchableSelect
@@ -65,26 +67,30 @@ const levelOptions = computed(() => [
         :options="levelOptions"
         :placeholder="t('admin.institutions.allLevels')"
         :searchable="false"
-        class="min-w-[140px] max-w-[190px] flex-none"
+        class="w-full sm:w-auto sm:min-w-[140px] sm:max-w-[190px]"
         @update:model-value="emit('update:level', $event)"
       />
+      <div v-if="hasDeleted || (!mergeSelecting && canMerge)" class="grid grid-cols-2 gap-2 sm:ml-auto sm:flex sm:items-center">
+        <ShowDeletedToggle v-if="hasDeleted" :model-value="showDeleted" @update:model-value="emit('update:showDeleted', $event)" />
+        <button
+          v-if="!mergeSelecting && canMerge"
+          type="button"
+          class="btn btn-secondary shrink-0"
+          :class="{ 'col-span-2': !hasDeleted }"
+          @click="emit('start-merge')"
+        >
+          <MergeIcon class="h-4 w-4" />
+          {{ t('admin.institutions.mergeCourses') }}
+        </button>
+      </div>
+      </FilterDisclosure>
     </div>
 
-    <div class="flex shrink-0 items-center gap-2">
-      <ShowDeletedToggle v-if="hasDeleted" :model-value="showDeleted" @update:model-value="emit('update:showDeleted', $event)" />
-      <button
-        v-if="!mergeSelecting && canMerge"
-        type="button"
-        class="flex shrink-0 items-center gap-1.5 rounded-lg border border-primary/30 px-3 py-2 text-sm font-medium text-primary-text transition hover:bg-primary/10"
-        @click="emit('start-merge')"
-      >
-        <MergeIcon class="h-4 w-4" />
-        {{ t('admin.institutions.mergeCourses') }}
-      </button>
-      <template v-else-if="mergeSelecting">
+    <div v-if="mergeSelecting" class="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+      <template v-if="mergeSelecting">
         <button
           type="button"
-          class="shrink-0 rounded-lg bg-primary-strong px-3 py-2 text-sm font-medium text-white transition hover:bg-primary-light hover:text-dark disabled:opacity-40"
+          class="btn btn-primary shrink-0 max-sm:flex-1"
           :disabled="selectedCount < 2"
           @click="emit('confirm-merge')"
         >
@@ -92,7 +98,7 @@ const levelOptions = computed(() => [
         </button>
         <button
           type="button"
-          class="shrink-0 rounded-lg border border-hairline px-3 py-2 text-sm text-light/60 transition hover:text-light"
+          class="btn btn-secondary shrink-0"
           @click="emit('cancel-merge')"
         >
           {{ t('admin.institutions.cancel') }}

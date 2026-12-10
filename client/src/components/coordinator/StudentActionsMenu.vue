@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import type { CoordinatorStudentResponse } from '@/types/coordinator.types'
-import { PlusIcon, SquarePenIcon, XIcon } from '@lucide/vue'
+import { PlusIcon, SquarePenIcon, Trash2Icon } from '@lucide/vue'
 
 /** Row actions. Editing and deleting are for placeholder students the coordinator owns. */
 defineProps<{ student: CoordinatorStudentResponse; position: { top: number; left: number }; deleting: boolean }>()
@@ -20,16 +20,16 @@ const { t } = useI18n()
       <button
         v-if="student.isPlaceholder && student.isMyStudent"
         type="button"
-        class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm font-medium text-light transition hover:bg-fill-soft"
+        class="menu-item"
         @click="emit('edit')"
       >
-        <SquarePenIcon class="h-3.5 w-3.5 text-light/50" />
+        <SquarePenIcon class="h-3.5 w-3.5" />
         {{ t('common.edit') }}
       </button>
       <button
         v-if="student.isMyStudent"
         type="button"
-        class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm font-medium text-primary-text transition hover:bg-primary/10"
+        class="menu-item"
         @click="emit('createExchange')"
       >
         <PlusIcon class="h-3.5 w-3.5" />
@@ -38,11 +38,11 @@ const { t } = useI18n()
       <button
         v-if="student.isPlaceholder && student.isMyStudent"
         type="button"
-        class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm font-medium text-danger-text transition hover:bg-danger-fill disabled:opacity-50"
+        class="menu-item menu-item--danger"
         :disabled="deleting"
         @click="emit('delete')"
       >
-        <XIcon class="h-3.5 w-3.5" />
+        <Trash2Icon class="h-3.5 w-3.5" />
         {{ deleting ? t('common.loading') : t('coordinator.deleteStudent') }}
       </button>
       <p v-if="!student.isMyStudent" class="px-2.5 py-1.5 text-xs text-light/40">

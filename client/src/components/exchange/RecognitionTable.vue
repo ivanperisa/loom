@@ -23,6 +23,7 @@ interface RecognitionRow {
 }
 
 const NOT_PASSED_BG = '#ffcccc'
+const GRADE_BG = '#ddd9c3'
 
 interface GradeData {
   enrollmentStatus: string
@@ -54,7 +55,7 @@ const props = defineProps<{
   locked?: boolean
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 function rowAwardedEcts(row: RecognitionRow[]): number {
   return Math.round(row.reduce((sum, e) => sum + e.awardedEcts, 0) * 10) / 10
@@ -120,9 +121,11 @@ const courseGroups = computed<CourseGroup[]>(() => {
 </script>
 
 <template>
-  <div class="overflow-x-auto doc-table-wrap">
+  <div class="doc-table-wrap">
+    <div class="scroll-x-hint rounded-sm" tabindex="0" :aria-label="t('recognition.col.partnerName')">
     <table
-      style="border-collapse: collapse; width: 100%; min-width: 1200px; font-size: 11px; color: #000; table-layout: fixed;"
+      :lang="locale"
+      class="rec-table" style="border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1200px; font-size: 11px; color: var(--doc-text); table-layout: fixed;"
     >
       <colgroup>
         <col style="width: 70px" />
@@ -144,8 +147,8 @@ const courseGroups = computed<CourseGroup[]>(() => {
       </colgroup>
       <thead>
         <tr>
-          <th class="rec-th" style="min-width: 70px">{{ t('recognition.col.partnerCode') }}</th>
-          <th class="rec-th" style="min-width: 160px">{{ t('recognition.col.partnerName') }}</th>
+          <th class="rec-th rec-sticky-1" style="min-width: 70px">{{ t('recognition.col.partnerCode') }}</th>
+          <th class="rec-th rec-sticky-2" style="min-width: 160px">{{ t('recognition.col.partnerName') }}</th>
           <th class="rec-th" style="min-width: 90px">{{ t('recognition.col.enrollmentStatus') }}</th>
           <th class="rec-th" style="min-width: 70px">{{ t('recognition.col.partnerHours') }}</th>
           <th class="rec-th" style="min-width: 40px">{{ t('recognition.col.partnerEcts') }}</th>
@@ -165,20 +168,20 @@ const courseGroups = computed<CourseGroup[]>(() => {
 
       <tbody>
         <template v-for="group in courseGroups" :key="group.key">
-          <tr v-for="(row, idx) in group.rows" :key="row[0]!.id">
-            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td rec-td--center rec-td--bold" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : '#fff' }">
+          <tr v-for="(row, idx) in group.rows" :key="row[0]!.id" :class="{ 'rec-row--not-passed': group.isNotPassed }">
+            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td rec-td--center rec-td--bold rec-sticky-1" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : 'var(--doc-cell-bg)' }">
               <span style="display: inline-flex; align-items: center; justify-content: center; gap: 3px;">
                 <span>{{ group.partnerCourseCode }}</span>
                 <CourseUrlLink v-if="group.partnerCourseUrl" block :url="group.partnerCourseUrl" :title="t('admin.institutions.courseUrl')" />
               </span>
             </td>
-            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : '#fff' }">
+            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td rec-sticky-2" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : 'var(--doc-cell-bg)' }">
               {{ group.partnerCourseName }}
               <div v-if="group.partnerCourseNameHr" class="rec-name-hr">{{ group.partnerCourseNameHr }}</div>
             </td>
 
             <!-- Enrollment status: dropdown when editable, blank when read-only -->
-            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td-grade" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : '#fff' }">
+            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td-grade" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : 'var(--doc-cell-bg)' }">
               <select
                 v-if="canEdit(group)"
                 v-model="editableGrades![group.key]!.enrollmentStatus"
@@ -191,27 +194,27 @@ const courseGroups = computed<CourseGroup[]>(() => {
               <span v-else class="rec-locked">{{ shownGrade(group, 'enrollmentStatus') }}</span>
             </td>
 
-            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td rec-td--center" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : '#fff' }">
+            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td rec-td--center" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : 'var(--doc-cell-bg)' }">
               {{ group.partnerCourseHours }}
             </td>
-            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td rec-td--center rec-td--bold" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : '#fff' }">
+            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td rec-td--center rec-td--bold" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : 'var(--doc-cell-bg)' }">
               {{ group.partnerCourseEcts }}
             </td>
 
-            <td class="rec-td rec-td--center" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : '#fff' }">{{ idx + 1 }}</td>
-            <td class="rec-td rec-td--center" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : '#fff' }">{{ row[0]!.homeSlotCourseIsvuCode }}</td>
-            <td class="rec-td" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : '#fff' }">{{ row[0]!.homeSlotCourseName }}</td>
-            <td class="rec-td rec-td--center" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : '#fff' }">{{ row[0]!.homeSlotCourseGroupIsvuCode }}</td>
-            <td class="rec-td rec-td--center" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : row[0]!.homeSlotColor }">
+            <td class="rec-td rec-td--center" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : 'var(--doc-cell-bg)' }">{{ idx + 1 }}</td>
+            <td class="rec-td rec-td--center" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : 'var(--doc-cell-bg)' }">{{ row[0]!.homeSlotCourseIsvuCode }}</td>
+            <td class="rec-td" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : 'var(--doc-cell-bg)' }">{{ row[0]!.homeSlotCourseName }}</td>
+            <td class="rec-td rec-td--center" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : 'var(--doc-cell-bg)' }">{{ row[0]!.homeSlotCourseGroupIsvuCode }}</td>
+            <td class="rec-td rec-td--center rec-on-color" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : row[0]!.homeSlotColor }">
               {{ row[0]!.homeSlotCourseGroupName || t('recognition.col.mandatoryCourse') }}
             </td>
-            <td class="rec-td rec-td--center" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : '#fff' }">{{ row[0]!.homeSlotSemester }}</td>
-            <td class="rec-td rec-td--center rec-td--bold" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : row[0]!.homeSlotColor }">
+            <td class="rec-td rec-td--center" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : 'var(--doc-cell-bg)' }">{{ row[0]!.homeSlotSemester }}</td>
+            <td class="rec-td rec-td--center rec-td--bold rec-on-color" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : row[0]!.homeSlotColor }">
               {{ rowAwardedEcts(row) }}
             </td>
 
             <!-- Grade columns: inputs when editable, blank when read-only -->
-            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td-grade" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : '#ddd9c3' }">
+            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td-grade rec-on-color" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : GRADE_BG }">
               <input
                 v-if="canEdit(group)"
                 v-model="editableGrades![group.key]!.originalGrade"
@@ -221,7 +224,7 @@ const courseGroups = computed<CourseGroup[]>(() => {
               />
               <span v-else class="rec-locked">{{ shownGrade(group, 'originalGrade') }}</span>
             </td>
-            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td-grade" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : '#ddd9c3' }">
+            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td-grade rec-on-color" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : GRADE_BG }">
               <input
                 v-if="canEdit(group)"
                 v-model="editableGrades![group.key]!.ectsGrade"
@@ -231,7 +234,7 @@ const courseGroups = computed<CourseGroup[]>(() => {
               />
               <span v-else class="rec-locked">{{ shownGrade(group, 'ectsGrade') }}</span>
             </td>
-            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td-grade" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : '#ddd9c3' }">
+            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td-grade rec-on-color" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : GRADE_BG }">
               <input
                 v-if="canEdit(group)"
                 v-model="editableGrades![group.key]!.hrGrade"
@@ -241,7 +244,7 @@ const courseGroups = computed<CourseGroup[]>(() => {
               />
               <span v-else class="rec-locked">{{ shownGrade(group, 'hrGrade') }}</span>
             </td>
-            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td-grade" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : '#ddd9c3' }">
+            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td-grade rec-on-color" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : GRADE_BG }">
               <div v-if="canEdit(group)" class="rec-date-wrap">
                 <input
                   v-model="editableGrades![group.key]!.examDate"
@@ -256,22 +259,52 @@ const courseGroups = computed<CourseGroup[]>(() => {
         </template>
       </tbody>
     </table>
+    </div>
   </div>
 </template>
 
 <style scoped>
+/* Cells on a fixed colour (slot colour from the catalogue, grade columns, not-passed rows) keep dark text in both themes. */
+.rec-on-color,
+.rec-row--not-passed > td,
+.rec-on-color :is(.rec-input, .rec-locked, .rec-date-overlay),
+.rec-row--not-passed > td :is(.rec-input, .rec-locked, .rec-date-overlay) {
+  color: #000;
+}
+.rec-row--not-passed .rec-name-hr { color: #666; }
+.rec-sticky-1,
+.rec-sticky-2 {
+  position: sticky;
+  z-index: 2;
+}
+.rec-sticky-1 { left: 0; }
+.rec-sticky-2 { left: 70px; box-shadow: 6px 0 8px -4px rgba(0, 0, 0, 0.45); }
+/* Separate borders so the sticky columns keep theirs while the rest scrolls under them. */
+.rec-table th,
+.rec-table td {
+  border-width: 0 1px 1px 0 !important;
+}
+.rec-table thead tr:first-child th { border-top-width: 1px !important; }
+.rec-table .rec-sticky-1 { border-left-width: 1px !important; }
+.rec-th.rec-sticky-1,
+.rec-th.rec-sticky-2 { z-index: 3; }
+.rec-td,
 .rec-th {
-  border: 1px solid #aaa;
-  background: #ffffcc;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.rec-th {
+  border: 1px solid var(--doc-border);
+  background: var(--doc-rec-head-bg);
   padding: 3px 4px;
   text-align: center;
   font-size: 9px;
   font-weight: bold;
-  color: #000;
+  color: var(--doc-text);
   word-break: break-word;
 }
 .rec-td {
-  border: 1px solid #aaa;
+  border: 1px solid var(--doc-border);
   padding: 3px 4px;
   vertical-align: middle;
   word-break: break-word;
@@ -284,10 +317,10 @@ const courseGroups = computed<CourseGroup[]>(() => {
 }
 .rec-name-hr {
   font-size: 10px;
-  color: #666;
+  color: var(--doc-text-muted);
 }
 .rec-td-grade {
-  border: 1px solid #aaa;
+  border: 1px solid var(--doc-border);
   padding: 2px 3px;
   vertical-align: middle;
 }
@@ -298,6 +331,7 @@ const courseGroups = computed<CourseGroup[]>(() => {
   font-family: Calibri, Arial, sans-serif;
   font-size: 11px;
   background: transparent;
+  color: var(--doc-text);
   text-align: center;
 }
 .rec-input--date {
@@ -315,12 +349,12 @@ const courseGroups = computed<CourseGroup[]>(() => {
   pointer-events: none;
   font-family: Calibri, Arial, sans-serif;
   font-size: 11px;
-  color: #000;
+  color: var(--doc-text);
 }
 .rec-locked {
   display: block;
   text-align: center;
   font-size: 11px;
-  color: #000;
+  color: var(--doc-text);
 }
 </style>

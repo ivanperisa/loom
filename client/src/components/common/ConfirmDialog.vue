@@ -23,19 +23,15 @@ const { t } = useI18n()
       <div class="mt-5 flex justify-end gap-2">
         <button
           type="button"
-          class="rounded-lg border border-primary/20 px-4 py-1.5 text-sm text-light/70 transition hover:bg-fill-soft hover:text-light"
+          class="btn btn-secondary"
           @click="respond(false)"
         >
           {{ state.cancelLabel ?? t('common.cancel') }}
         </button>
         <button
           type="button"
-          class="rounded-lg px-4 py-1.5 text-sm font-medium text-white transition"
-          :class="
-            state.variant === 'neutral'
-              ? 'bg-primary-strong hover:bg-primary-light hover:text-dark'
-              : 'bg-red-600 hover:bg-red-500'
-          "
+          class="btn"
+          :class="state.variant === 'neutral' ? 'btn-primary' : 'btn-danger-solid'"
           @click="respond(true)"
         >
           {{ state.confirmLabel ?? t('common.confirm') }}

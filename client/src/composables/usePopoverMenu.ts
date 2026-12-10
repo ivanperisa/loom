@@ -14,7 +14,7 @@ export function usePopoverMenu<TId>(width: number) {
       return
     }
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-    position.value = { top: rect.bottom + 6, left: Math.min(rect.left, window.innerWidth - width - 12) }
+    position.value = { top: rect.bottom + 6, left: Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)) }
     openId.value = id
   }
 

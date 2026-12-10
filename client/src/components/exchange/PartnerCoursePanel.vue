@@ -151,7 +151,7 @@ function semesterLabel(semester: string) {
             v-if="!showAddForm"
             type="button"
             :title="t('partnerCourses.addCourse')"
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 text-light/60 transition hover:border-primary hover:text-primary-text"
+            class="btn-icon shrink-0 h-9 w-9"
             @click="openAddForm"
           >
             <PlusIcon :size="14" />
@@ -180,7 +180,7 @@ function semesterLabel(semester: string) {
             role="button"
             tabindex="0"
             :aria-pressed="draft.armedCourse?.id === course.id"
-            class="flex items-center gap-3 rounded-lg border px-4 py-3 cursor-grab transition hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing"
+            class="relative flex min-h-[74px] gap-2.5 rounded-xl border py-2 pl-3 pr-2 cursor-grab transition hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing"
             :class="
               draft.draggingCourse?.id === course.id || draft.armedCourse?.id === course.id
                 ? 'border-primary bg-primary/10'
@@ -192,43 +192,48 @@ function semesterLabel(semester: string) {
             @dragstart="onDragStart(course)"
             @dragend="draft.endDrag()"
           >
-            <GripVerticalIcon class="shrink-0 text-light/60" :size="12" />
+            <GripVerticalIcon class="hidden shrink-0 self-center text-light/40 sm:block" :size="12" />
             <div class="min-w-0 flex-1">
-              <div class="text-xs font-bold text-light">{{ course.code }}</div>
-              <div class="text-sm font-medium text-light">{{ course.name }}</div>
-              <div class="text-xs text-light/60">{{ course.nameHr ?? '-' }}</div>
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-[11px] font-semibold leading-5 text-light/55">{{ course.code }}</span>
+                <span class="ml-auto rounded bg-fill-soft px-1.5 text-[11px] leading-5 text-light/50">{{ semesterLabel(course.semester) }}</span>
+                <span class="rounded bg-fill-soft px-1.5 text-[11px] leading-5 text-light/50">{{ levelLabel(course.level) }}</span>
+                <span
+                  v-if="mappedEcts(course.id) > 0"
+                  class="shrink-0 whitespace-nowrap rounded px-2 text-xs font-semibold leading-5 bg-info-fill text-info-text"
+                >{{ mappedEcts(course.id) }}/{{ course.ects }} ECTS</span>
+                <span v-else class="shrink-0 whitespace-nowrap rounded bg-primary/20 px-2 text-xs font-semibold leading-5 text-primary-text">{{ course.ects }} ECTS</span>
+              </div>
+              <div class="pr-14">
+                <div class="text-sm font-medium leading-snug text-light">{{ course.name }}</div>
+                <div v-if="course.nameHr" class="text-xs text-light/50">{{ course.nameHr }}</div>
+              </div>
             </div>
-            <div class="shrink-0 flex items-center gap-2">
+            <div class="absolute bottom-1 right-1.5 flex items-center">
               <a
                 v-if="course.url"
                 :href="course.url"
                 target="_blank"
                 rel="noopener noreferrer"
                 :title="t('admin.institutions.courseUrl')"
-                class="flex h-6 w-6 items-center justify-center rounded text-blue-400 transition hover:bg-blue-400/10 hover:text-blue-300"
+                :aria-label="t('admin.institutions.courseUrl')"
+                class="flex h-7 w-7 items-center justify-center rounded text-blue-400 transition hover:bg-blue-400/10 hover:text-blue-300"
                 @click.stop
               >
-                <ExternalLinkIcon :size="12" />
+                <ExternalLinkIcon :size="13" />
               </a>
-              <span class="rounded bg-fill-soft px-1.5 py-0.5 text-[11px] text-light/40">{{ semesterLabel(course.semester) }}</span>
-              <span class="rounded bg-fill-soft px-1.5 py-0.5 text-[11px] text-light/40">{{ levelLabel(course.level) }}</span>
-              <span
-                v-if="mappedEcts(course.id) > 0"
-                class="rounded px-2 py-0.5 text-xs font-semibold bg-info-fill text-info-text"
-              >{{ mappedEcts(course.id) }}/{{ course.ects }} ECTS</span>
-              <span v-else class="rounded bg-primary/20 px-2 py-0.5 text-xs font-semibold text-primary-text">
-                {{ course.ects }} ECTS
-              </span>
               <button
                 v-if="!draft.stagedPartnerCourseIds.has(course.id)"
+                type="button"
                 :title="t('partnerCourses.stageAdd')"
-                class="flex items-center justify-center w-6 h-6 rounded text-light/40 hover:text-primary-strong hover:bg-primary/10 transition"
+                :aria-label="t('partnerCourses.stageAdd')"
+                class="btn-icon h-7 w-7"
                 @click.stop="draft.stagePartnerCourse(course.id)"
               >
-                <ArrowRightIcon :size="12" />
+                <ArrowRightIcon :size="14" />
               </button>
-              <span v-else :title="t('partnerCourses.stageAdded')" class="flex items-center justify-center w-6 h-6 rounded text-success-text">
-                <CheckIcon :size="12" />
+              <span v-else :title="t('partnerCourses.stageAdded')" class="flex h-7 w-7 items-center justify-center rounded text-success-text">
+                <CheckIcon :size="14" />
               </span>
             </div>
           </div>
@@ -241,7 +246,7 @@ function semesterLabel(semester: string) {
             v-for="course in mappedCourses"
             :key="course.id"
             draggable="true"
-            class="flex items-center gap-3 rounded-lg px-4 py-3 cursor-grab transition hover:border-primary active:cursor-grabbing"
+            class="relative flex min-h-[74px] gap-2.5 rounded-xl py-2 pl-3 pr-2 cursor-grab transition hover:border-primary active:cursor-grabbing"
             :class="
               draft.draggingCourse?.id === course.id || draft.armedCourse?.id === course.id
                 ? 'border border-primary bg-primary/10'
@@ -255,43 +260,48 @@ function semesterLabel(semester: string) {
             @dragstart="onDragStart(course)"
             @dragend="draft.endDrag()"
           >
-            <GripVerticalIcon class="shrink-0 text-light/60" :size="12" />
+            <GripVerticalIcon class="hidden shrink-0 self-center text-light/40 sm:block" :size="12" />
             <div class="min-w-0 flex-1">
-              <div class="text-xs font-bold text-light">{{ course.code }}</div>
-              <div class="text-sm font-medium text-light">{{ course.name }}</div>
-              <div class="text-xs text-light/60">{{ course.nameHr ?? '-' }}</div>
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-[11px] font-semibold leading-5 text-light/55">{{ course.code }}</span>
+                <span class="ml-auto rounded bg-fill-soft px-1.5 text-[11px] leading-5 text-light/50">{{ semesterLabel(course.semester) }}</span>
+                <span class="rounded bg-fill-soft px-1.5 text-[11px] leading-5 text-light/50">{{ levelLabel(course.level) }}</span>
+                <span
+                  class="shrink-0 whitespace-nowrap rounded px-2 text-xs font-semibold leading-5"
+                  :class="
+                    mappedEcts(course.id) === 0
+                      ? 'bg-light/10 text-light/40'
+                      : mappedEcts(course.id) >= course.ects
+                        ? 'bg-success-fill text-success-text'
+                        : 'bg-info-fill text-info-text'
+                  "
+                >{{ mappedEcts(course.id) }}/{{ course.ects }} ECTS</span>
+              </div>
+              <div class="pr-14">
+                <div class="text-sm font-medium leading-snug text-light">{{ course.name }}</div>
+                <div v-if="course.nameHr" class="text-xs text-light/50">{{ course.nameHr }}</div>
+              </div>
             </div>
-            <div class="shrink-0 flex items-center gap-2">
+            <div class="absolute bottom-1 right-1.5 flex items-center">
               <a
                 v-if="course.url"
                 :href="course.url"
                 target="_blank"
                 rel="noopener noreferrer"
                 :title="t('admin.institutions.courseUrl')"
-                class="flex h-6 w-6 items-center justify-center rounded text-blue-400 transition hover:bg-blue-400/10 hover:text-blue-300"
+                :aria-label="t('admin.institutions.courseUrl')"
+                class="flex h-7 w-7 items-center justify-center rounded text-blue-400 transition hover:bg-blue-400/10 hover:text-blue-300"
                 @click.stop
               >
-                <ExternalLinkIcon :size="12" />
+                <ExternalLinkIcon :size="13" />
               </a>
-              <span class="rounded bg-fill-soft px-1.5 py-0.5 text-[11px] text-light/40">{{ semesterLabel(course.semester) }}</span>
-              <span class="rounded bg-fill-soft px-1.5 py-0.5 text-[11px] text-light/40">{{ levelLabel(course.level) }}</span>
-              <span
-                class="rounded px-2 py-0.5 text-xs font-semibold"
-                :class="
-                  mappedEcts(course.id) === 0
-                    ? 'bg-light/10 text-light/40'
-                    : mappedEcts(course.id) >= course.ects
-                      ? 'bg-success-fill text-success-text'
-                      : 'bg-info-fill text-info-text'
-                "
-              >{{ mappedEcts(course.id) }}/{{ course.ects }} ECTS</span>
               <button
                 type="button"
-                :aria-label="`${t('common.remove')}: ${course.code}`"
-                class="flex items-center justify-center w-5 h-5 rounded text-light/40 hover:text-red-400 hover:bg-red-400/10 transition"
+                :aria-label="`${t('common.remove')}: ${course.code}`" :title="`${t('common.remove')}: ${course.code}`"
+                class="btn-icon btn-icon-danger h-7 w-7"
                 @click.stop="draft.removeAllMappingsForCourse(course.id); draft.unstagePartnerCourse(course.id)"
               >
-                <XIcon :size="10" />
+                <XIcon :size="12" />
               </button>
             </div>
           </div>

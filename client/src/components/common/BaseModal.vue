@@ -16,8 +16,10 @@ withDefaults(
     maxWidth?: string
     zClass?: string
     closeOnBackdrop?: boolean
+    /** 'drawer' slides in from the right at full height (history); 'dialog' is centred. */
+    variant?: 'dialog' | 'drawer'
   }>(),
-  { maxWidth: 'max-w-md', zClass: 'z-50', closeOnBackdrop: true },
+  { maxWidth: 'max-w-md', zClass: 'z-50', closeOnBackdrop: true, variant: 'dialog' },
 )
 
 const emit = defineEmits<{ close: [] }>()
@@ -82,8 +84,8 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <div
-      class="fixed inset-0 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm"
-      :class="zClass"
+      class="fixed inset-0 flex bg-black/50 backdrop-blur-sm"
+      :class="[zClass, variant === 'drawer' ? 'justify-end' : 'items-end justify-center sm:items-center sm:px-4']"
       @mousedown.self="closeOnBackdrop && emit('close')"
     >
       <div
@@ -92,11 +94,27 @@ onBeforeUnmount(() => {
         aria-modal="true"
         :aria-labelledby="labelledBy"
         tabindex="-1"
-        class="w-full rounded-2xl border border-primary/20 bg-dark-2 shadow-2xl focus:outline-none"
-        :class="maxWidth"
+        class="w-full bg-dark-2 shadow-2xl focus:outline-none"
+        :class="
+          variant === 'drawer'
+            ? 'h-full max-w-[480px] border-primary/20 sm:border-l'
+            : [
+                'modal-sheet max-h-[92dvh] overflow-y-auto rounded-t-2xl border-t border-primary/20 sm:max-h-none sm:overflow-visible sm:rounded-2xl sm:border',
+                maxWidth,
+              ]
+        "
       >
         <slot />
       </div>
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+.modal-sheet {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@media (min-width: 640px) {
+  .modal-sheet { padding-bottom: 0; }
+}
+</style>

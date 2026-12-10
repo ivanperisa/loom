@@ -48,7 +48,7 @@ function save() {
     <div class="p-6">
       <div class="mb-5 flex items-center justify-between">
         <h2 id="notes-modal-title" class="text-base font-semibold text-light">{{ t('exchange.notes') }}</h2>
-        <button :aria-label="t('common.close')"
+        <button :aria-label="t('common.close')" :title="t('common.close')"
           type="button"
           class="text-light/40 transition hover:text-light"
           @click="tryClose"
@@ -86,14 +86,14 @@ function save() {
       <div class="mt-5 flex justify-end gap-2">
         <button
           type="button"
-          class="rounded-lg border border-primary/20 px-4 py-1.5 text-sm text-light/70 transition hover:bg-fill-soft hover:text-light"
+          class="btn btn-secondary"
           @click="tryClose"
         >
           {{ t('common.cancel') }}
         </button>
         <button
           type="button"
-          class="rounded-lg bg-primary-strong px-4 py-1.5 text-sm font-medium text-white transition hover:bg-primary-light hover:text-dark disabled:opacity-60"
+          class="btn btn-primary"
           :disabled="saving || !isDirty"
           @click="save"
         >

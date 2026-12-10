@@ -95,13 +95,13 @@ async function restore(version: DocumentVersionResponse) {
 </script>
 
 <template>
-  <BaseModal max-width="max-w-2xl" labelled-by="history-drawer-title" @close="emit('close')">
+  <BaseModal variant="drawer" labelled-by="history-drawer-title" @close="emit('close')">
     <div class="drawer">
       <div class="drawer-header">
         <h2 id="history-drawer-title" class="drawer-title">
           {{ isLearningAgreement ? t('history.titleLearningAgreement') : t('history.titleRecognition') }}
         </h2>
-        <button type="button" class="drawer-close" :aria-label="t('common.close')" @click="emit('close')">&times;</button>
+        <button type="button" class="drawer-close" :aria-label="t('common.close')" :title="t('common.close')" @click="emit('close')">&times;</button>
       </div>
 
       <div v-if="isLearningAgreement" class="drawer-tabs" role="tablist">
@@ -209,13 +209,9 @@ async function restore(version: DocumentVersionResponse) {
 
 <style scoped>
 .drawer {
-  position: absolute;
-  top: 0;
-  right: 0;
   height: 100%;
-  width: 480px;
+  width: 100%;
   background: var(--color-dark-2);
-  border-left: 1px solid color-mix(in srgb, var(--color-primary) 20%, transparent);
   display: flex;
   flex-direction: column;
 }

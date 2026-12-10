@@ -19,7 +19,7 @@ const options = computed(() => [
     :model-value="props.modelValue ? 'all' : 'active'"
     :options="options"
     :searchable="false"
-    class="min-w-[150px] max-w-[200px] flex-none"
+    class="min-w-[150px] sm:max-w-[200px] grow sm:grow-0 basis-[45%] sm:basis-auto"
     @update:model-value="emit('update:modelValue', $event === 'all')"
   />
 </template>

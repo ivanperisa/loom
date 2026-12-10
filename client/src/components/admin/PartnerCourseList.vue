@@ -217,10 +217,10 @@ async function submitMerge(primaryId: number) {
     </div>
 
     <template v-else>
-      <div class="overflow-x-auto rounded-xl border border-primary/20 bg-dark-2">
-        <div class="min-w-[980px]" :style="{ '--code-col-width': codeColumnWidth }">
-          <div class="admin-course-grid gap-3 border-b border-primary/20 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-light/40" :class="{ 'has-checkbox': mergeSelecting }">
-            <span v-if="mergeSelecting"></span>
+      <div class="lg:overflow-clip lg:rounded-xl lg:border lg:border-primary/20 lg:bg-dark-2">
+        <div :style="{ '--code-col-width': codeColumnWidth }">
+          <div class="admin-course-grid admin-course-grid--head gap-3 border-b border-primary/20 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-light/40" :class="{ 'has-checkbox': mergeSelecting }">
+            <span v-if="mergeSelecting" class="ac-check"></span>
             <SortableHeader :label="t('admin.institutions.courseColumns.code')" sort-key="code" :active-key="list.sortKey.value" :dir="list.sortDir.value" @sort="list.toggleSort" />
             <SortableHeader :label="t('admin.institutions.courseColumns.name')" sort-key="name" :active-key="list.sortKey.value" :dir="list.sortDir.value" @sort="list.toggleSort" />
             <SortableHeader :label="t('admin.institutions.courseColumns.nameHr')" sort-key="nameHr" :active-key="list.sortKey.value" :dir="list.sortDir.value" @sort="list.toggleSort" />
@@ -230,7 +230,7 @@ async function submitMerge(primaryId: number) {
             <span></span>
           </div>
 
-          <div class="divide-y divide-hairline-soft">
+          <div class="space-y-2 lg:space-y-0 lg:divide-y lg:divide-hairline-soft">
             <PartnerCourseRow
               v-for="course in courses"
               :key="course.id"
@@ -280,13 +280,3 @@ async function submitMerge(primaryId: number) {
   </div>
 </template>
 
-<style scoped>
-.admin-course-grid {
-  display: grid;
-  grid-template-columns: var(--code-col-width, 90px) minmax(140px, 1fr) minmax(140px, 1fr) 100px 120px 80px 76px;
-  align-items: center;
-}
-.admin-course-grid.has-checkbox {
-  grid-template-columns: 32px var(--code-col-width, 90px) minmax(140px, 1fr) minmax(140px, 1fr) 100px 120px 80px 76px;
-}
-</style>

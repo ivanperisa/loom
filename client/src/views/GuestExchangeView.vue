@@ -11,7 +11,7 @@ const exchangeId = route.params.exchangeId as string
 <template>
   <AppHeader guest />
   <main class="min-h-screen bg-dark">
-    <section class="page-container page-container--wide">
+    <section class="page-container">
       <ExchangeDetailPanel :exchange-id="exchangeId" guest />
     </section>
   </main>

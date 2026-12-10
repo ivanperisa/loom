@@ -10,7 +10,7 @@ import { useNotification } from '@/composables/useNotification'
 import { useListQuery } from '@/composables/useListQuery'
 import { queryKeys } from '@/queries/keys'
 import { describeApiError } from '@/utils/apiError'
-import { XIcon } from '@lucide/vue'
+import { MailCheckIcon, MailIcon, PlusIcon, XIcon } from '@lucide/vue'
 
 /** Emails that become coordinators on their first login. */
 const { t } = useI18n()
@@ -63,55 +63,64 @@ async function removeEmail(email: string) {
 </script>
 
 <template>
-<section class="rounded-2xl border border-primary/20 bg-dark-2 p-6">
-  <h2 class="mb-1 text-base font-semibold text-light">{{ t('admin.whitelist.title') }}</h2>
-  <p class="mb-5 text-sm text-light/50">{{ t('admin.whitelist.description') }}</p>
+<section class="flex flex-col rounded-2xl border border-primary/20 bg-dark-2 p-4 sm:p-6">
+  <header class="mb-4 flex items-center gap-3">
+    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fill text-primary-text">
+      <MailCheckIcon class="h-5 w-5" />
+    </span>
+    <div class="min-w-0">
+      <h2 class="text-base font-semibold text-light">
+        {{ t('admin.whitelist.title') }}
+        <span v-if="whitelistList.totalCount.value" class="ml-1.5 inline-block rounded-full bg-fill px-2 py-0.5 align-middle text-xs font-semibold text-light/60">{{ whitelistList.totalCount.value }}</span>
+      </h2>
+    </div>
+  </header>
 
-  <div class="mb-5 flex gap-3">
-    <input
-      v-model="newEmail"
-      type="email"
-      :placeholder="t('admin.whitelist.emailPlaceholder')"
-      class="flex-1 rounded-xl border border-primary/20 bg-dark px-4 py-2.5 text-sm text-light placeholder:text-light/40 focus:border-primary focus:outline-none"
-      @keydown.enter.prevent="addEmail"
-    />
-    <button
-      type="button"
-      class="rounded-xl bg-primary-strong px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark disabled:opacity-50"
-      :disabled="addingEmail || !newEmail.trim()"
-      @click="addEmail"
-    >{{ addingEmail ? t('common.loading') : t('admin.whitelist.add') }}</button>
-  </div>
+  <form class="mb-4 flex gap-2" @submit.prevent="addEmail">
+    <div class="relative min-w-0 flex-1">
+      <MailIcon class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-light/40" aria-hidden="true" />
+      <input
+        v-model="newEmail"
+        type="email"
+        :placeholder="t('admin.whitelist.emailPlaceholder')"
+        :aria-label="t('admin.whitelist.emailPlaceholder')"
+        class="w-full rounded-xl border border-primary/20 bg-dark py-2.5 pl-9 pr-3 text-sm text-light placeholder:text-light/40 focus:border-primary focus:outline-none"
+      />
+    </div>
+    <button type="submit" class="btn btn-primary shrink-0" :disabled="addingEmail || !newEmail.trim()">
+      <PlusIcon class="h-4 w-4" />
+      <span class="max-sm:hidden">{{ addingEmail ? t('common.loading') : t('admin.whitelist.add') }}</span>
+    </button>
+  </form>
 
   <p v-if="errorMessage" class="mb-4 rounded-xl border border-danger-text/35 bg-danger-fill px-4 py-3 text-sm text-danger-text">
     {{ errorMessage }}
   </p>
 
   <div v-if="whitelistList.isPending.value" class="space-y-2">
-    <div v-for="i in 3" :key="i" class="h-12 animate-pulse rounded-xl bg-dark"></div>
+    <div v-for="i in 3" :key="i" class="h-11 animate-pulse rounded-xl bg-dark"></div>
   </div>
   <ErrorAlert v-else-if="whitelistList.error.value" :error="whitelistList.error.value" @retry="whitelistList.refetch()" />
-  <p v-else-if="whitelistList.items.value.length === 0" class="text-sm text-light/50">{{ t('admin.whitelist.empty') }}</p>
-  <div v-else class="divide-y divide-hairline-soft rounded-xl bg-dark">
-    <div
-      v-for="entry in whitelistList.items.value"
-      :key="entry.id"
-      class="flex items-center justify-between px-4 py-3"
-    >
-      <div>
-        <p class="text-sm font-medium text-light">{{ entry.email }}</p>
-      </div>
+  <div v-else-if="whitelistList.items.value.length === 0" class="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-hairline px-4 py-8 text-center">
+    <MailIcon class="h-7 w-7 text-light/30" />
+    <p class="mt-2 text-sm text-light/50">{{ t('admin.whitelist.empty') }}</p>
+  </div>
+  <ul v-else class="divide-y divide-hairline-soft overflow-hidden rounded-xl bg-dark">
+    <li v-for="entry in whitelistList.items.value" :key="entry.id" class="flex items-center gap-3 py-1.5 pl-3 pr-1.5">
+      <MailIcon class="h-4 w-4 shrink-0 text-light/40" aria-hidden="true" />
+      <p class="min-w-0 flex-1 break-all text-sm text-light">{{ entry.email }}</p>
       <button
         type="button"
-        class="flex h-7 w-7 items-center justify-center rounded-lg border border-danger/20 text-danger transition hover:border-danger-text/50 hover:bg-danger-fill hover:text-danger-text disabled:opacity-40"
+        class="btn-icon btn-icon-danger h-9 w-9 shrink-0"
         :disabled="whitelistActionEmail === entry.email"
         :title="t('admin.whitelist.remove')"
+        :aria-label="`${t('admin.whitelist.remove')}: ${entry.email}`"
         @click="removeEmail(entry.email)"
       >
-        <XIcon class="h-3.5 w-3.5" />
+        <XIcon class="h-4 w-4" />
       </button>
-    </div>
-  </div>
+    </li>
+  </ul>
   <Pagination
     :page="whitelistList.page.value"
     :total-pages="whitelistList.totalPages.value"

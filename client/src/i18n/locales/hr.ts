@@ -24,6 +24,8 @@ export default {
     Turkey: 'Turska',
   },
   common: {
+    moreActions: 'Više radnji',
+    filters: 'Filteri',
     created: {
       institution: 'Ustanova je dodana',
       course: 'Kolegij je dodan',
@@ -84,7 +86,7 @@ export default {
     deleteExchange: 'Obriši',
     deleteConfirm: 'Jeste li sigurni da želite obrisati ovu razmjenu?',
     coordinatorDashboard: 'Koordinatorska ploča',
-    adminPanel: 'Admin panel',
+    adminPanel: 'Administracija',
     partnerInstitution: 'Partnerski fakultet',
     academicYear: 'Ak. godina',
     semester: 'Semestar',
@@ -129,6 +131,7 @@ export default {
     unauthorized: 'Nemate pristup ovoj stranici.',
   },
   nav: {
+    main: 'Glavna navigacija',
     home: 'Početna',
     settings: 'Postavke',
     exchange: 'Razmjena',
@@ -249,6 +252,18 @@ export default {
     officialHint: 'Excel datoteka: odobreni ugovor o učenju s izmjenama, dogovoreno priznavanje i rezultati.',
   },
   exchange: {
+    documentMenu: 'Dokument',
+    periodLabel: '{semester} semestar {year}',
+    studySemesterShort: '{list} semestar studija',
+    stepInProgress: 'U tijeku',
+    stepNext: 'Sljedeći korak',
+    stepMappingLocked: 'Otvara se kad započne završno priznavanje',
+    stepRecognitionLocked: 'Otvara se kad koordinator odobri ugovor o učenju',
+    stepsLabel: 'Faze razmjene',
+    studentExchanges: 'Razmjene studenta',
+    exchangeCount: '{n} razmjene',
+    switchExchange: 'Prebaci na drugu razmjenu ovog studenta',
+    breadcrumb: 'Putanja',
     title: 'Moja razmjena',
     noExchange: 'Nemate aktivne razmjene',
     create: 'Kreiraj razmjenu',
@@ -265,6 +280,11 @@ export default {
       recognition: 'Priznavanje',
       mappingScheme: 'Shema preslikavanja',
       history: 'Povijest',
+    },
+    tabsShort: {
+      learningAgreement: 'Ugovor',
+      recognition: 'Priznavanje',
+      mappingScheme: 'Shema',
     },
     actions: {
       sign: 'Potpiši',
@@ -455,6 +475,8 @@ export default {
     failed: 'OAuth povratni poziv nije uspio.',
   },
   coordinator: {
+    noExchangeTap: 'Još nema razmjene. Dodirnite za novu.',
+    placeholderHint: 'Student još nije otvorio poveznicu za pristup i prijavio se',
     title: 'Moji studenti',
     noStudents: 'Nema dodijeljenih studenata',
     noExchanges: 'Student nema razmjena.',
@@ -544,12 +566,13 @@ export default {
     clickToChange: 'Kliknite na ćeliju za promjenu statusa',
   },
   admin: {
-    title: 'Admin panel',
+    title: 'Administracija',
     tabs: {
       users: 'Korisnici',
       institutions: 'Institucije',
     },
     users: {
+      statusActive: 'Aktivan',
       title: 'Upravljanje korisnicima',
       pending: 'Zahtjev na čekanju',
       empty: 'Nema pronađenih korisnika.',
@@ -605,6 +628,8 @@ export default {
       },
     },
     requests: {
+      review: 'Pregledaj',
+      pendingNotice: 'Zahtjevi za koordinatora na čekanju: {n}',
       title: 'Zahtjevi za koordinatorski pristup',
       empty: 'Nema aktivnih zahtjeva.',
       approve: 'Odobri',
@@ -612,8 +637,6 @@ export default {
     },
     whitelist: {
       title: 'Whitelist koordinatora',
-      description:
-        'Korisnici s whitelistiranom adresom automatski dobivaju koordinatorsku ulogu pri prvom loginu.',
       emailPlaceholder: "email{'@'}fer.hr",
       add: 'Dodaj',
       addError: 'Greška pri dodavanju e-mail adrese.',
@@ -623,6 +646,8 @@ export default {
       addedOn: 'Dodano',
     },
     institutions: {
+      notFound: 'Ova institucija ne postoji.',
+      courseCountShort: 'Bez predmeta | {n} predmet | {n} predmeta',
       title: 'Partnerske institucije',
       empty: 'Nema partnerskih institucija u bazi.',
       noResults: 'Nema rezultata.',

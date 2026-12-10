@@ -85,7 +85,7 @@ async function save() {
             </div>
             <p class="mt-0.5 text-xs text-light/40">{{ user.email }}</p>
           </div>
-          <button :aria-label="t('common.close')" type="button" class="text-light/40 transition hover:text-light" @click="emit('close')">
+          <button :aria-label="t('common.close')" :title="t('common.close')" type="button" class="text-light/40 transition hover:text-light" @click="emit('close')">
             <XIcon class="h-5 w-5" />
           </button>
         </div>
@@ -150,12 +150,12 @@ async function save() {
         <div class="flex justify-end gap-2 border-t border-primary/20 px-6 py-4">
           <button
             type="button"
-            class="rounded-lg border border-hairline px-4 py-2 text-sm text-light/60 transition hover:text-light"
+            class="btn btn-secondary"
             @click="emit('close')"
           >{{ t('admin.users.editUserCancel') }}</button>
           <button
             type="button"
-            class="rounded-lg bg-primary-strong px-5 py-2 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark disabled:opacity-50"
+            class="btn btn-primary"
             :disabled="saving || !form.name.trim()"
             @click="save"
           >{{ saving ? t('common.loading') : t('admin.users.editUserSave') }}</button>

@@ -17,7 +17,8 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 import PanelHeaderBar from '@/components/common/PanelHeaderBar.vue'
 import AuditInfo from '@/components/common/AuditInfo.vue'
 import ErrorAlert from '@/components/common/ErrorAlert.vue'
-import { ClockIcon, FileSpreadsheetIcon } from '@lucide/vue'
+import { ChevronDownIcon, ClockIcon, FileTextIcon, FileSpreadsheetIcon } from '@lucide/vue'
+import ActionSheet, { type SheetAction } from '@/components/common/ActionSheet.vue'
 
 const props = defineProps<{
   exchangeId: string
@@ -40,6 +41,14 @@ const loadError = computed(() => recognitionQuery.error.value ?? mappingSchemeQu
 const isSaving = computed(() => mutations.saveGrades.isPending.value)
 const starting = computed(() => mutations.start.isPending.value)
 const showHistory = ref(false)
+const sheetOpen = ref(false)
+function sheetActions(): SheetAction[] {
+  const actions: SheetAction[] = [
+    { label: t('documents.official'), icon: FileSpreadsheetIcon, disabled: officialDocument.isPending.value, run: downloadOfficial },
+  ]
+  if (isStarted.value) actions.push({ label: t('recognition.actions.history'), icon: ClockIcon, run: () => (showHistory.value = true) })
+  return actions
+}
 
 interface GradeData {
   enrollmentStatus: string
@@ -159,14 +168,20 @@ function downloadOfficial() {
       <PanelHeaderBar :home-profile-name="homeProfileName">
         <template #left>
           <StatusBadge v-if="isStarted" :status="recognition.status" />
-          <div style="display: flex; gap: 6px;">
-            <ActionButton :disabled="officialDocument.isPending.value" :title="t('documents.officialHint')" @click="downloadOfficial">
-              <FileSpreadsheetIcon :size="12" :stroke-width="2.5" />
-              {{ t('documents.official') }}
+          <div class="flex gap-1.5">
+            <ActionButton v-if="isStarted" class="sm:hidden" @click="sheetOpen = true">
+              <FileTextIcon aria-hidden="true" :size="13" />
+              {{ t('exchange.documentMenu') }}
+              <ChevronDownIcon aria-hidden="true" :size="13" />
             </ActionButton>
-            <ActionButton v-if="isStarted" @click="showHistory = true">
+            <ActionSheet v-if="sheetOpen" :title="t('exchange.documentMenu')" :actions="sheetActions()" @close="sheetOpen = false" />
+            <ActionButton :class="{ 'max-sm:hidden': isStarted }" :disabled="officialDocument.isPending.value" :title="t('documents.officialHint')" @click="downloadOfficial">
+              <FileSpreadsheetIcon :size="12" :stroke-width="2.5" />
+              <span class="sm:max-xl:sr-only">{{ t('documents.official') }}</span>
+            </ActionButton>
+            <ActionButton v-if="isStarted" class="max-sm:hidden" :title="t('recognition.actions.history')" @click="showHistory = true">
               <ClockIcon :size="12" :stroke-width="2.5" />
-              {{ t('recognition.actions.history') }}
+              <span class="sm:max-xl:sr-only">{{ t('recognition.actions.history') }}</span>
             </ActionButton>
           </div>
         </template>
@@ -175,7 +190,7 @@ function downloadOfficial() {
             <button
               v-if="!isApproved"
               type="button"
-              class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-500 disabled:opacity-50"
+              class="btn btn-primary"
               :disabled="changedGrades.length > 0"
               :title="changedGrades.length > 0 ? t('recognition.actions.saveFirst') : ''"
               @click="setStatus(documentStatus.Approved)"
@@ -185,7 +200,7 @@ function downloadOfficial() {
             <button
               v-else
               type="button"
-              class="rounded-lg border border-slate-500 px-4 py-2 text-sm font-medium text-muted transition hover:bg-slate-700/40"
+              class="btn btn-secondary"
               @click="setStatus(documentStatus.Draft)"
             >
               {{ t('recognition.actions.backToDraft') }}
@@ -228,7 +243,7 @@ function downloadOfficial() {
         <div class="mt-3 flex flex-wrap items-center gap-3">
           <button
             type="button"
-            class="rounded-lg bg-primary-strong px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark disabled:cursor-not-allowed disabled:opacity-50"
+            class="btn btn-primary"
             :disabled="!recognition.canStart || starting || learningAgreementHasUnsavedChanges"
             @click="startFinalRecognition"
           >

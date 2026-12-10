@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { useQueryClient } from '@tanstack/vue-query'
+import { ref, computed, nextTick, watch } from 'vue'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { institutionService } from '@/services/institution.service'
+import { fetchAllPages, institutionService } from '@/services/institution.service'
 import type { PartnerInstitutionAdminResponse } from '@/types/institution.types'
 import SearchInput from '@/components/common/SearchInput.vue'
 import SearchableSelect from '@/components/common/SearchableSelect.vue'
@@ -17,7 +18,9 @@ import ErrorAlert from '@/components/common/ErrorAlert.vue'
 import { ISO_COUNTRIES } from '@/constants/countries'
 import PartnerInstitutionFormPanel from '@/components/admin/PartnerInstitutionFormPanel.vue'
 import PartnerCourseList from '@/components/admin/PartnerCourseList.vue'
-import { ChevronLeftIcon, PlusIcon, SquarePenIcon, XIcon } from '@lucide/vue'
+import FilterDisclosure from '@/components/common/FilterDisclosure.vue'
+import { ChevronLeftIcon, EllipsisVerticalIcon, PlusIcon, RotateCcwIcon, SquarePenIcon, Trash2Icon, XIcon } from '@lucide/vue'
+import ActionSheet, { type SheetAction } from '@/components/common/ActionSheet.vue'
 
 const { t } = useI18n()
 const { confirm } = useConfirm()
@@ -58,18 +61,46 @@ const editingInstitution = computed(() =>
   editingInstitutionId.value ? institutions.value.find(i => i.id === editingInstitutionId.value) : undefined,
 )
 
-// Drill-down into a single institution's courses
-const openInstitution = ref<PartnerInstitutionAdminResponse | null>(null)
+const route = useRoute()
+const router = useRouter()
+const openInstitutionId = computed(() => {
+  const id = Number(route.query.institution)
+  return Number.isInteger(id) && id > 0 ? id : null
+})
+const openInstitutionQuery = useQuery({
+  queryKey: computed(() => [...queryKeys.partnerInstitutions, 'one', openInstitutionId.value]),
+  queryFn: async ({ signal }) => {
+    const all = await fetchAllPages((page, pageSize) => institutionService.getPartnerInstitutions(true, { page, pageSize }, signal))
+    const found = all.find((i) => i.id === openInstitutionId.value)
+    if (!found) throw new Error(t('admin.institutions.notFound'))
+    return found
+  },
+  enabled: computed(() => openInstitutionId.value !== null),
+  initialData: () => institutions.value.find((i) => i.id === openInstitutionId.value),
+})
+const openInstitution = computed(() => (openInstitutionId.value !== null ? (openInstitutionQuery.data.value ?? null) : null))
 const autoOpenCreateCourse = ref(false)
 
+watch(openInstitutionId, (id) => {
+  if (id === null) autoOpenCreateCourse.value = false
+  nextTick(() => window.scrollTo({ top: 0 }))
+})
+
 function drillInto(inst: PartnerInstitutionAdminResponse, autoOpenCreate = false) {
-  openInstitution.value = { ...inst }
   autoOpenCreateCourse.value = autoOpenCreate
+  router.push({ query: { ...route.query, institution: String(inst.id) } })
 }
 
 function backToInstitutions() {
-  openInstitution.value = null
-  autoOpenCreateCourse.value = false
+  // Came here from the list: step back, so Forward still works. Opened from a link: go to the list.
+  const back = (window.history.state as { back?: string } | null)?.back
+  if (back && back.startsWith('/admin') && !back.includes('institution=')) {
+    router.back()
+    return
+  }
+  const query = { ...route.query }
+  delete query.institution
+  router.push({ query })
 }
 
 function toggleAddPanel() {
@@ -106,6 +137,24 @@ async function submitInstitutionForm(payload: { name: string; nameHr: string; co
   }
 }
 
+const sheetInstitution = ref<PartnerInstitutionAdminResponse | null>(null)
+
+function institutionActions(inst: PartnerInstitutionAdminResponse): SheetAction[] {
+  if (inst.isDeleted) return [{ label: t('admin.institutions.restore'), icon: RotateCcwIcon, run: () => restoreInstitution(inst.id) }]
+  return [
+    { label: t('admin.institutions.addCourse'), icon: PlusIcon, run: () => drillInto(inst, true) },
+    {
+      label: t('admin.institutions.editInstitution'),
+      icon: SquarePenIcon,
+      run: () => {
+        openEditInstitution(inst)
+        nextTick(() => window.scrollTo({ top: 0, behavior: 'smooth' }))
+      },
+    },
+    { label: t('admin.institutions.deleteInstitution'), icon: Trash2Icon, danger: true, run: () => deleteInstitution(inst.id) },
+  ]
+}
+
 async function deleteInstitution(id: number) {
   if (!await confirm({ title: t('admin.institutions.deleteConfirm') })) return
   deletingInstitution.value = id
@@ -134,19 +183,21 @@ async function restoreInstitution(id: number) {
   }
 }
 
-function onCourseCountChanged(delta: number) {
-  if (openInstitution.value) openInstitution.value.courseCount += delta
+function onCourseCountChanged() {
   refresh()
 }
 </script>
 
 <template>
-  <div v-if="openInstitution" class="space-y-4">
+  <div v-if="openInstitutionId !== null" class="space-y-4">
     <button type="button" class="flex items-center gap-1.5 text-sm text-light/60 transition hover:text-light" @click="backToInstitutions">
       <ChevronLeftIcon class="h-4 w-4" />
       {{ t('admin.institutions.backToInstitutions') }}
     </button>
+    <ErrorAlert v-if="openInstitutionQuery.error.value" :error="openInstitutionQuery.error.value" @retry="openInstitutionQuery.refetch()" />
+    <div v-else-if="!openInstitution" class="h-40 animate-pulse rounded-xl bg-dark-2"></div>
     <PartnerCourseList
+      v-else
       :key="openInstitution.id"
       :institution-id="openInstitution.id"
       :institution-name="openInstitution.name"
@@ -156,12 +207,12 @@ function onCourseCountChanged(delta: number) {
     />
   </div>
 
-  <div v-else class="space-y-6">
-    <div class="flex items-center justify-between">
+  <div v-else class="space-y-4 sm:space-y-6">
+    <div class="hidden items-center justify-between gap-3 sm:flex">
       <h2 class="text-xl font-semibold text-light">{{ t('admin.institutions.title') }}</h2>
       <button
         type="button"
-        class="flex items-center gap-1.5 rounded-xl bg-primary-strong px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark"
+        class="btn btn-primary sm:px-6 sm:py-2.5"
         @click="toggleAddPanel"
       >
         <PlusIcon class="h-4 w-4" />
@@ -182,21 +233,32 @@ function onCourseCountChanged(delta: number) {
       @cancel="closeInstitutionForm"
     />
 
-    <div class="flex flex-wrap items-center gap-3">
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
       <SearchInput
         v-model="institutionSearch"
         :placeholder="t('admin.institutions.searchInstitutions')"
-        class="min-w-[200px] flex-1"
+        class="min-w-0 flex-1 sm:min-w-[200px]"
       />
+      <button
+        type="button"
+        class="btn btn-primary h-[42px] w-[42px] shrink-0 !p-0 sm:hidden"
+        :aria-label="t('admin.institutions.addButton')"
+        :aria-expanded="showAddInstitution"
+        @click="toggleAddPanel"
+      >
+        <PlusIcon class="h-5 w-5" />
+      </button>
+      <FilterDisclosure :active-count="countryFilter ? 1 : 0">
       <SearchableSelect
         v-model="countryFilter"
         :options="countryOptions"
         :placeholder="t('admin.institutions.allCountries')"
         :search-placeholder="t('admin.institutions.countryPlaceholder')"
         :no-results-label="t('admin.institutions.noResults')"
-        class="min-w-[180px] max-w-[260px] flex-none"
+        class="w-full sm:w-auto sm:min-w-[180px] sm:max-w-[260px]"
       />
       <ShowDeletedToggle v-if="list.hasDeleted.value" v-model="showDeleted" />
+      </FilterDisclosure>
     </div>
 
     <div v-if="list.isPending.value" class="space-y-3">
@@ -210,9 +272,9 @@ function onCourseCountChanged(delta: number) {
     </div>
 
     <template v-else>
-      <div class="overflow-x-auto rounded-xl border border-primary/20 bg-dark-2">
-        <div class="min-w-[900px]">
-          <div class="admin-institution-grid gap-4 border-b border-primary/20 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-light/40">
+      <div class="lg:overflow-clip lg:rounded-xl lg:border lg:border-primary/20 lg:bg-dark-2">
+        <div>
+          <div class="admin-institution-grid admin-institution-grid--head hidden gap-4 border-b border-primary/20 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-light/40">
             <SortableHeader :label="t('admin.institutions.columns.erasmusCode')" sort-key="erasmusCode" :active-key="list.sortKey.value" :dir="list.sortDir.value" @sort="list.toggleSort" />
             <SortableHeader :label="t('admin.institutions.columns.institution')" sort-key="name" :active-key="list.sortKey.value" :dir="list.sortDir.value" @sort="list.toggleSort" />
             <SortableHeader :label="t('admin.institutions.columns.country')" sort-key="country" :active-key="list.sortKey.value" :dir="list.sortDir.value" @sort="list.toggleSort" />
@@ -220,32 +282,57 @@ function onCourseCountChanged(delta: number) {
             <span></span>
           </div>
 
-          <div class="divide-y divide-hairline-soft">
+          <div class="space-y-2 lg:space-y-0 lg:divide-y lg:divide-hairline-soft">
+            <template v-for="inst in institutions" :key="inst.id">
             <div
-              v-for="inst in institutions"
-              :key="inst.id"
+              class="flex cursor-pointer items-center gap-2 rounded-2xl border border-hairline bg-dark-2 py-3.5 pl-4 pr-2 transition active:bg-dark lg:hidden"
+              :class="inst.isDeleted ? 'opacity-60' : ''"
+              @click="inst.isDeleted ? undefined : drillInto(inst)"
+            >
+              <div class="min-w-0 flex-1">
+                <p class="line-clamp-2 font-semibold leading-snug text-light">{{ inst.name }}</p>
+                <p class="mt-0.5 truncate text-[13px] text-light/50">
+                  {{ t(`countries.${inst.country}`) }}{{ inst.city ? `, ${inst.city}` : '' }}
+                </p>
+                <p class="mt-2 flex flex-wrap items-center gap-2 text-xs text-light/50">
+                  <span v-if="inst.erasmusCode" class="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-primary-text">{{ inst.erasmusCode }}</span>
+                  <span>{{ t('admin.institutions.courseCountShort', inst.courseCount) }}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                class="btn-icon h-10 w-10 shrink-0"
+                :aria-label="t('common.moreActions')"
+                @click.stop="sheetInstitution = inst"
+              >
+                <EllipsisVerticalIcon class="h-5 w-5" />
+              </button>
+            </div>
+            <div
               class="admin-institution-grid cursor-pointer gap-4 px-4 py-3 text-sm transition hover:bg-dark"
               :class="inst.isDeleted ? 'opacity-60' : ''"
               @click="drillInto(inst)"
             >
-              <span>
+              <span class="ai-code">
                 <span v-if="inst.erasmusCode" class="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-xs text-primary-text">{{ inst.erasmusCode }}</span>
                 <span v-else class="text-light/40">—</span>
               </span>
 
-              <div class="min-w-0">
-                <p class="truncate text-light/70">{{ inst.name }}</p>
+              <div class="ai-name min-w-0">
+                <p class="truncate text-light/70" :title="inst.name">{{ inst.name }}</p>
                 <p v-if="inst.nameHr && inst.nameHr !== inst.name" class="truncate text-xs text-light/40">{{ inst.nameHr }}</p>
               </div>
 
-              <span class="truncate text-light/70">{{ t(`countries.${inst.country}`) }}</span>
-              <span class="truncate text-light/70">{{ inst.city || '—' }}</span>
+              <span class="ai-place truncate text-light/70">
+                {{ t(`countries.${inst.country}`) }}<span class="lg:hidden">{{ inst.city ? `, ${inst.city}` : '' }}</span>
+              </span>
+              <span class="ai-city hidden truncate text-light/70 lg:block">{{ inst.city || '—' }}</span>
 
-              <div class="flex items-center justify-end gap-1" @click.stop>
+              <div class="ai-actions flex items-center justify-end gap-1" @click.stop>
                 <template v-if="!inst.isDeleted">
                   <button
                     type="button"
-                    class="flex h-7 w-7 items-center justify-center rounded-lg text-light/40 transition hover:bg-fill hover:text-primary-text"
+                    class="btn-icon"
                     :title="t('admin.institutions.addCourse')"
                     @click="drillInto(inst, true)"
                   >
@@ -253,7 +340,7 @@ function onCourseCountChanged(delta: number) {
                   </button>
                   <button
                     type="button"
-                    class="flex h-7 w-7 items-center justify-center rounded-lg text-light/40 transition hover:bg-fill hover:text-light"
+                    class="btn-icon"
                     :title="t('admin.institutions.editInstitution')"
                     @click="openEditInstitution(inst)"
                   >
@@ -261,7 +348,7 @@ function onCourseCountChanged(delta: number) {
                   </button>
                   <button
                     type="button"
-                    class="flex h-7 w-7 items-center justify-center rounded-lg text-danger/50 transition hover:bg-danger-fill hover:text-danger-text disabled:opacity-40"
+                    class="btn-icon btn-icon-danger"
                     :disabled="deletingInstitution === inst.id"
                     :title="t('admin.institutions.deleteInstitution')"
                     @click="deleteInstitution(inst.id)"
@@ -272,7 +359,7 @@ function onCourseCountChanged(delta: number) {
                 <button
                   v-else
                   type="button"
-                  class="rounded-lg border border-success-text/35 px-3 py-1.5 text-xs font-medium text-success-text transition hover:bg-success-fill disabled:opacity-40"
+                  class="btn btn-success btn-sm"
                   :disabled="deletingInstitution === inst.id"
                   @click="restoreInstitution(inst.id)"
                 >
@@ -280,6 +367,7 @@ function onCourseCountChanged(delta: number) {
                 </button>
               </div>
             </div>
+            </template>
           </div>
         </div>
       </div>
@@ -293,12 +381,35 @@ function onCourseCountChanged(delta: number) {
       />
     </template>
   </div>
+
+  <ActionSheet
+    v-if="sheetInstitution"
+    :title="sheetInstitution.name"
+    :subtitle="sheetInstitution.erasmusCode ?? undefined"
+    :actions="institutionActions(sheetInstitution)"
+    @close="sheetInstitution = null"
+  />
 </template>
 
 <style scoped>
 .admin-institution-grid {
-  display: grid;
-  grid-template-columns: 110px minmax(180px, 1.6fr) minmax(110px, 0.9fr) minmax(100px, 0.9fr) 108px;
+  display: none;
   align-items: center;
+}
+.ai-code { grid-area: code; }
+.ai-name { grid-area: name; }
+.ai-place { grid-area: place; }
+.ai-actions { grid-area: actions; }
+.ai-city { display: none; }
+.admin-institution-grid--head { display: none; }
+@media (min-width: 1024px) {
+  .admin-institution-grid {
+    display: grid;
+    grid-template-columns: 110px minmax(180px, 1.6fr) minmax(110px, 0.9fr) minmax(100px, 0.9fr) 108px;
+    grid-template-areas: "code name place city actions";
+    row-gap: 0;
+  }
+  .admin-institution-grid--head { display: grid; grid-template-areas: none; }
+  .ai-city { display: block; grid-area: city; }
 }
 </style>

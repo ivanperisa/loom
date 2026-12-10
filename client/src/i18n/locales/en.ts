@@ -22,6 +22,8 @@ export default {
     Turkey: 'Turkey',
   },
   common: {
+    moreActions: 'More actions',
+    filters: 'Filters',
     created: {
       institution: 'Institution added',
       course: 'Course added',
@@ -82,7 +84,7 @@ export default {
     deleteExchange: 'Delete',
     deleteConfirm: 'Are you sure you want to delete this exchange?',
     coordinatorDashboard: 'Coordinator Dashboard',
-    adminPanel: 'Admin panel',
+    adminPanel: 'Administration',
     partnerInstitution: 'Partner Institution',
     academicYear: 'Academic Year',
     semester: 'Semester',
@@ -127,6 +129,7 @@ export default {
     unauthorized: 'You are not authorized to view this page.',
   },
   nav: {
+    main: 'Main navigation',
     home: 'Home',
     settings: 'Settings',
     exchange: 'Exchange',
@@ -247,6 +250,18 @@ export default {
     officialHint: 'Excel file: the approved learning agreement with amendments, the agreed recognition and the results.',
   },
   exchange: {
+    documentMenu: 'Document',
+    periodLabel: '{semester} semester {year}',
+    studySemesterShort: 'Study semester {list} | Study semesters {list}',
+    stepInProgress: 'In progress',
+    stepNext: 'Next step',
+    stepMappingLocked: 'Opens once final recognition starts',
+    stepRecognitionLocked: 'Opens once the coordinator approves the learning agreement',
+    stepsLabel: 'Exchange stages',
+    studentExchanges: 'Student\'s exchanges',
+    exchangeCount: '{n} exchanges',
+    switchExchange: 'Switch to another exchange of this student',
+    breadcrumb: 'Breadcrumb',
     title: 'My Exchange',
     noExchange: 'No active exchange',
     create: 'Create Exchange',
@@ -263,6 +278,11 @@ export default {
       recognition: 'Recognition',
       mappingScheme: 'Mapping Scheme',
       history: 'History',
+    },
+    tabsShort: {
+      learningAgreement: 'Agreement',
+      recognition: 'Recognition',
+      mappingScheme: 'Mapping',
     },
     actions: {
       sign: 'Sign',
@@ -453,6 +473,8 @@ export default {
     failed: 'OAuth callback failed.',
   },
   coordinator: {
+    noExchangeTap: 'No exchange yet. Tap to create one.',
+    placeholderHint: 'The student has not opened their access link and signed in yet',
     title: 'My Students',
     noStudents: 'No assigned students',
     noExchanges: 'This student has no exchanges.',
@@ -542,12 +564,13 @@ export default {
     clickToChange: 'Click a cell to change status',
   },
   admin: {
-    title: 'Admin panel',
+    title: 'Administration',
     tabs: {
       users: 'Users',
       institutions: 'Institutions',
     },
     users: {
+      statusActive: 'Active',
       title: 'User Management',
       pending: 'Request pending',
       empty: 'No users found.',
@@ -603,6 +626,8 @@ export default {
       },
     },
     requests: {
+      review: 'Review',
+      pendingNotice: 'Pending coordinator requests: {n}',
       title: 'Coordinator Access Requests',
       empty: 'No pending requests.',
       approve: 'Approve',
@@ -610,8 +635,6 @@ export default {
     },
     whitelist: {
       title: 'Coordinator Whitelist',
-      description:
-        'Users with a whitelisted email address automatically receive the coordinator role on first login.',
       emailPlaceholder: "email{'@'}fer.hr",
       add: 'Add',
       addError: 'Error adding email address.',
@@ -621,6 +644,8 @@ export default {
       addedOn: 'Added',
     },
     institutions: {
+      notFound: 'This institution doesn\'t exist.',
+      courseCountShort: 'No courses | {n} course | {n} courses',
       title: 'Partner Institutions',
       empty: 'No partner institutions in the database.',
       noResults: 'No results.',

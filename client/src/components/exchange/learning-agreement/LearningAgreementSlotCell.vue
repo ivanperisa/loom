@@ -77,7 +77,7 @@ const cellStyle = computed<Record<string, string>>(() => {
   const atHome = props.state?.mode === slotMode.AtHome
   return {
     backgroundColor: props.homeSlot.color,
-    outline: atHome ? `3px solid ${DOC_TABLE_MODE_OUTLINE_COLOR[slotMode.AtHome]}` : '1px solid #aaa',
+    outline: atHome ? `3px solid ${DOC_TABLE_MODE_OUTLINE_COLOR[slotMode.AtHome]}` : '1px solid var(--doc-border)',
     outlineOffset: atHome ? '-3px' : '-1px',
     cursor: interactive.value ? 'pointer' : 'default',
   }
@@ -211,7 +211,7 @@ function saveEdit() {
         v-if="editable"
         type="button"
         class="learning-agreement-mapping-remove"
-        :aria-label="`${t('common.remove')}: ${mapping.partnerCourseCode}`"
+        :aria-label="`${t('common.remove')}: ${mapping.partnerCourseCode}`" :title="`${t('common.remove')}: ${mapping.partnerCourseCode}`"
         @click.stop="emit('remove', mapping.localId)"
       >
         &times;
@@ -222,7 +222,7 @@ function saveEdit() {
 
 <style scoped>
 .learning-agreement-slot-cell {
-  border: 1px solid #aaa;
+  border: 1px solid var(--doc-border);
   vertical-align: top;
   padding: 8px;
 }
@@ -237,6 +237,12 @@ function saveEdit() {
   justify-content: space-between;
   align-items: flex-start;
   gap: 4px;
+}
+
+.learning-agreement-cell-name,
+.learning-agreement-mapping-name {
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .learning-agreement-cell-name {

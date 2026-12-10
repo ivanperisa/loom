@@ -7,6 +7,9 @@ import ErrorAlert from '@/components/common/ErrorAlert.vue'
 import { useListQuery } from '@/composables/useListQuery'
 import { useRefreshAfterUserChange } from '@/queries/admin.queries'
 import { queryKeys } from '@/queries/keys'
+import UserAvatar from '@/components/common/UserAvatar.vue'
+import { userRole } from '@/utils/userRole'
+import { CheckIcon, CircleCheckIcon, UserPlusIcon, XIcon } from '@lucide/vue'
 
 /** Students asking to become coordinators: approve (role change) or reject. */
 const { t } = useI18n()
@@ -33,42 +36,53 @@ async function decide(userId: number, approve: boolean) {
 </script>
 
 <template>
-<section class="rounded-2xl border border-primary/20 bg-dark-2 p-6">
-  <h2 class="mb-5 text-base font-semibold text-light">{{ t('admin.requests.title') }}</h2>
+<section class="flex flex-col rounded-2xl border border-primary/20 bg-dark-2 p-4 sm:p-6">
+  <header class="mb-4 flex items-center gap-3">
+    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" :class="requestList.totalCount.value ? 'bg-warning-fill text-warning-text' : 'bg-fill-soft text-light/50'">
+      <UserPlusIcon class="h-5 w-5" />
+    </span>
+    <div class="min-w-0">
+      <h2 class="text-base font-semibold text-light">
+        {{ t('admin.requests.title') }}
+        <span v-if="requestList.totalCount.value" class="ml-1.5 inline-block rounded-full bg-warning-fill px-2 py-0.5 align-middle text-xs font-semibold text-warning-text">{{ requestList.totalCount.value }}</span>
+      </h2>
+    </div>
+  </header>
 
-  <div v-if="requestList.isPending.value" class="space-y-3">
-    <div v-for="i in 2" :key="i" class="h-14 animate-pulse rounded-xl bg-dark"></div>
+  <div v-if="requestList.isPending.value" class="space-y-2">
+    <div v-for="i in 2" :key="i" class="h-16 animate-pulse rounded-xl bg-dark"></div>
   </div>
   <ErrorAlert v-else-if="requestList.error.value" :error="requestList.error.value" @retry="requestList.refetch()" />
-  <p v-else-if="requestList.items.value.length === 0" class="text-sm text-light/50">
-    {{ t('admin.requests.empty') }}
-  </p>
-  <div v-else class="space-y-2">
-    <div
+  <div v-else-if="requestList.items.value.length === 0" class="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-hairline px-4 py-8 text-center">
+    <CircleCheckIcon class="h-7 w-7 text-success-text/70" />
+    <p class="mt-2 text-sm text-light/50">{{ t('admin.requests.empty') }}</p>
+  </div>
+  <ul v-else class="space-y-2">
+    <li
       v-for="req in requestList.items.value"
       :key="req.id"
-      class="flex items-center justify-between rounded-xl bg-dark px-5 py-3"
+      class="flex flex-col gap-3 rounded-xl bg-dark p-3 sm:flex-row sm:items-center"
     >
-      <div>
-        <p class="text-sm font-medium text-light">{{ req.name }}</p>
-        <p class="text-xs text-light/50">{{ req.email }}<template v-if="req.institutionName"> · {{ req.institutionName }}</template></p>
+      <div class="flex min-w-0 flex-1 items-center gap-3">
+        <UserAvatar :name="req.name" :role="userRole.Student" />
+        <div class="min-w-0">
+          <p class="truncate text-sm font-medium text-light">{{ req.name }}</p>
+          <p class="truncate text-xs text-light/50">{{ req.email }}</p>
+          <p v-if="req.institutionName" class="truncate text-xs text-light/40">{{ req.institutionName }}</p>
+        </div>
       </div>
-      <div class="flex gap-2">
-        <button
-          type="button"
-          class="rounded-lg bg-primary-strong px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-light hover:text-dark disabled:opacity-50"
-          :disabled="actionLoadingId === req.id"
-          @click="decide(req.id, true)"
-        >{{ t('admin.requests.approve') }}</button>
-        <button
-          type="button"
-          class="rounded-lg border border-danger-text/35 px-4 py-1.5 text-xs font-medium text-danger-text transition hover:bg-danger-fill disabled:opacity-50"
-          :disabled="actionLoadingId === req.id"
-          @click="decide(req.id, false)"
-        >{{ t('admin.requests.reject') }}</button>
+      <div class="grid shrink-0 grid-cols-2 gap-2 sm:flex">
+        <button type="button" class="btn btn-secondary btn-sm" :disabled="actionLoadingId === req.id" @click="decide(req.id, false)">
+          <XIcon class="h-3.5 w-3.5" />
+          {{ t('admin.requests.reject') }}
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" :disabled="actionLoadingId === req.id" @click="decide(req.id, true)">
+          <CheckIcon class="h-3.5 w-3.5" />
+          {{ t('admin.requests.approve') }}
+        </button>
       </div>
-    </div>
-  </div>
+    </li>
+  </ul>
   <Pagination
     :page="requestList.page.value"
     :total-pages="requestList.totalPages.value"

@@ -1,4 +1,4 @@
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, nextTick, ref, watch, type Ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import type { AxiosResponse } from 'axios'
@@ -18,8 +18,9 @@ export interface ListQueryOptions<TItem, TFilters extends Record<string, FilterV
   /** Sort key used when none is chosen; `-` prefix for descending. */
   defaultSort?: string
   /**
-   * Mirror page, search, sort and filters in the address bar (shareable, survives reload).
-   * A string prefixes the names, for pages with more than one list.
+   * Mirror page, search, sort and filters in the address bar (shareable, survives reload) and follow it back:
+   * Back/Forward (including the touchpad swipe) restores the list. A page change is a history step; search,
+   * sort and filter changes replace the current entry. A string prefixes the names, for pages with more than one list.
    */
   syncToUrl?: boolean | string
   /** False: the query waits (e.g. until a tab is open). */
@@ -41,6 +42,8 @@ export function useListQuery<TItem, TFilters extends Record<string, FilterValue>
   const sort = ref(options.defaultSort ?? '')
   const debouncedSearch = useDebouncedRef(search, 300)
 
+  /** True while the list is being set from the address bar (Back/Forward): keep its page, write nothing back. */
+  let restoringFromUrl = false
   if (options.syncToUrl) syncWithUrl(options.syncToUrl === true ? '' : `${options.syncToUrl}.`)
 
   const params = computed(() => {
@@ -58,7 +61,9 @@ export function useListQuery<TItem, TFilters extends Record<string, FilterValue>
 
   watch(
     () => [debouncedSearch.value, sort.value, ...Object.values(filters).map((f) => f.value)],
-    () => (page.value = 1),
+    () => {
+      if (!restoringFromUrl) page.value = 1
+    },
   )
 
   const query = useQuery({
@@ -88,20 +93,34 @@ export function useListQuery<TItem, TFilters extends Record<string, FilterValue>
   function syncWithUrl(prefix: string) {
     const route = useRoute()
     const router = useRouter()
+    const defaultSort = sort.value
+    const defaultFilters = Object.fromEntries(Object.entries(filters).map(([name, f]) => [name, f.value]))
     const read = (name: string) => {
       const value = route.query[prefix + name]
       return typeof value === 'string' && value !== '' ? value : null
     }
+    const parse = (value: string): FilterValue =>
+      value === 'true' || value === 'false' ? value === 'true' : /^\d+$/.test(value) ? Number(value) : value
 
-    page.value = Number(read('page')) || 1
-    search.value = read('q') ?? ''
-    sort.value = read('sort') ?? sort.value
-    for (const [name, filter] of Object.entries(filters)) {
-      const value = read(name)
-      if (value === null) continue
-      // The address bar only holds text; give the filter back its own type.
-      filter.value = value === 'true' || value === 'false' ? value === 'true' : /^\d+$/.test(value) ? Number(value) : value
+    /** Address bar → list. Missing params mean the defaults, so going back to a bare URL clears the list's state. */
+    function restore() {
+      restoringFromUrl = true
+      page.value = Number(read('page')) || 1
+      const q = read('q') ?? ''
+      // Only when it really differs: the address bar lags the input while the user is still typing.
+      if (q !== debouncedSearch.value.trim()) {
+        search.value = q
+        debouncedSearch.value = q
+      }
+      sort.value = read('sort') ?? defaultSort
+      for (const [name, filter] of Object.entries(filters)) {
+        const value = read(name)
+        filter.value = value === null ? defaultFilters[name]! : parse(value)
+      }
+      nextTick(() => (restoringFromUrl = false))
     }
+    restore()
+    watch(() => route.query, restore)
 
     watch(
       () => ({
@@ -110,7 +129,8 @@ export function useListQuery<TItem, TFilters extends Record<string, FilterValue>
         sort: sort.value && sort.value !== options.defaultSort ? sort.value : null,
         ...Object.fromEntries(Object.entries(filters).map(([name, f]) => [name, f.value === null ? null : String(f.value)])),
       }),
-      (values) => {
+      (values, previous) => {
+        if (restoringFromUrl) return
         // Keep params this list doesn't own (another list's, `tab`, ...).
         const next: Record<string, string> = {}
         for (const [name, value] of Object.entries(route.query)) {
@@ -119,8 +139,18 @@ export function useListQuery<TItem, TFilters extends Record<string, FilterValue>
         for (const [name, value] of Object.entries(values)) {
           if (value !== null && value !== '') next[prefix + name] = value
         }
-        router.replace({ query: next })
+        const current = route.query
+        const same =
+          Object.keys(next).length === Object.keys(current).length && Object.entries(next).every(([k, v]) => current[k] === v)
+        if (same) return
+        const onlyPageChanged = Object.keys(values).every(
+          (k) => k === 'page' || values[k as keyof typeof values] === previous[k as keyof typeof previous],
+        )
+        if (onlyPageChanged && values.page !== previous.page) router.push({ query: next })
+        else router.replace({ query: next })
       },
+      // After the page reset that a search or filter change triggers, so both land as one replace.
+      { flush: 'post' },
     )
   }
 

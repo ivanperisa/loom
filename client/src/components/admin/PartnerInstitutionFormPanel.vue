@@ -61,12 +61,12 @@ function submit() {
         <h3 id="partner-institution-form-title" class="font-semibold text-light">
           {{ institution ? t('admin.institutions.editTitle') : t('admin.institutions.addTitle') }}
         </h3>
-        <button :aria-label="t('common.close')" type="button" class="text-light/40 transition hover:text-light" @click="emit('cancel')">
+        <button :aria-label="t('common.close')" :title="t('common.close')" type="button" class="text-light/40 transition hover:text-light" @click="emit('cancel')">
           <XIcon class="h-5 w-5" />
         </button>
       </div>
       <div class="space-y-4 px-6 py-5">
-        <div class="flex gap-3">
+        <div class="flex flex-col gap-3 sm:flex-row">
           <div class="flex-1">
             <label class="mb-1.5 block text-sm text-light/70">{{ t('admin.institutions.name') }} *</label>
             <input v-model="form.name" type="text" class="w-full rounded-lg border border-primary/20 bg-dark px-3 py-2 text-sm text-light placeholder:text-light/40 focus:border-primary focus:outline-none" />
@@ -76,7 +76,7 @@ function submit() {
             <input v-model="form.nameHr" type="text" class="w-full rounded-lg border border-primary/20 bg-dark px-3 py-2 text-sm text-light placeholder:text-light/40 focus:border-primary focus:outline-none" />
           </div>
         </div>
-        <div class="flex gap-3">
+        <div class="flex flex-col gap-3 sm:flex-row">
           <div class="flex-1">
             <label class="mb-1.5 block text-sm text-light/70">{{ t('admin.institutions.country') }} *</label>
             <SearchableSelect
@@ -98,12 +98,12 @@ function submit() {
         </div>
       </div>
       <div class="flex justify-end gap-2 border-t border-primary/20 px-6 py-4">
-        <button type="button" class="rounded-lg border border-hairline px-4 py-2 text-sm text-light/60 transition hover:text-light" @click="emit('cancel')">
+        <button type="button" class="btn btn-secondary" @click="emit('cancel')">
           {{ t('admin.institutions.cancel') }}
         </button>
         <button
           type="button"
-          class="rounded-lg bg-primary-strong px-5 py-2 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark disabled:opacity-50"
+          class="btn btn-primary"
           :disabled="saving || !form.name.trim() || !form.country.trim()"
           @click="submit"
         >

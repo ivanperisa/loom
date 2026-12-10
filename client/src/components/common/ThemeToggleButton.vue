@@ -10,8 +10,8 @@ const { theme, toggleTheme } = useTheme()
 <template>
   <button
     type="button"
-    class="flex h-9 w-9 items-center justify-center rounded-lg text-light/70 transition hover:bg-fill-soft hover:text-light"
-    :aria-label="t('common.toggleTheme')"
+    class="btn-icon h-9 w-9"
+    :aria-label="t('common.toggleTheme')" :title="t('common.toggleTheme')"
     :aria-pressed="theme === 'light'"
     @click="toggleTheme"
   >

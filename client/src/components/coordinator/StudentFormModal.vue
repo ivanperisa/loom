@@ -78,7 +78,7 @@ async function submit() {
         <h3 id="student-form-title" class="font-semibold text-light">
           {{ mode === 'edit' ? t('coordinator.editStudentModal.title') : t('coordinator.addStudentModal.title') }}
         </h3>
-          <button :aria-label="t('common.close')" type="button" class="text-light/40 transition hover:text-light" @click="emit('close')">
+          <button :aria-label="t('common.close')" :title="t('common.close')" type="button" class="text-light/40 transition hover:text-light" @click="emit('close')">
             <XIcon class="h-5 w-5" />
           </button>
         </div>
@@ -124,12 +124,12 @@ async function submit() {
         <div class="flex justify-end gap-2 border-t border-primary/20 px-6 py-4">
           <button
             type="button"
-            class="rounded-lg border border-hairline px-4 py-2 text-sm text-light/60 transition hover:text-light"
+            class="btn btn-secondary"
             @click="emit('close')"
           >{{ t('coordinator.addStudentModal.cancel') }}</button>
           <button
             type="button"
-            class="rounded-lg bg-primary-strong px-5 py-2 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark disabled:opacity-50"
+            class="btn btn-primary"
             :disabled="submitting"
             @click="submit"
           >{{ submitting ? t('common.loading') : t('coordinator.addStudentModal.submit') }}</button>

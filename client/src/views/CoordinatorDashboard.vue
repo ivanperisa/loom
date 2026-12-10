@@ -14,6 +14,7 @@ import StudentActionsMenu from '@/components/coordinator/StudentActionsMenu.vue'
 import { usePopoverMenu } from '@/composables/usePopoverMenu'
 import SearchableSelect from '@/components/common/SearchableSelect.vue'
 import SearchInput from '@/components/common/SearchInput.vue'
+import FilterDisclosure from '@/components/common/FilterDisclosure.vue'
 import SortableHeader from '@/components/common/SortableHeader.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import ErrorAlert from '@/components/common/ErrorAlert.vue'
@@ -23,7 +24,8 @@ import { useListQuery } from '@/composables/useListQuery'
 import { useHomeInstitutionsQuery } from '@/queries/catalog.queries'
 import { queryKeys } from '@/queries/keys'
 import { isApiError } from '@/utils/apiError'
-import { PlusIcon, UserIcon } from '@lucide/vue'
+import { ExternalLinkIcon, LinkIcon, PlusIcon, SquarePenIcon, Trash2Icon, UserIcon } from '@lucide/vue'
+import ActionSheet, { type SheetAction } from '@/components/common/ActionSheet.vue'
 
 const router = useRouter()
 const { t } = useI18n()
@@ -118,6 +120,23 @@ async function copyAccessLink(exchangeGuid: string) {
   await copyLink(exchangeGuid)
 }
 
+const sheetStudent = ref<CoordinatorStudentResponse | null>(null)
+
+function studentActions(s: CoordinatorStudentResponse): SheetAction[] {
+  const primary = s.exchanges[0]
+  const actions: SheetAction[] = []
+  if (s.isPlaceholder && primary) actions.push({ label: t('exchangeAccess.copyLink'), icon: LinkIcon, run: () => copyAccessLink(primary.guid) })
+  if (primary?.ewpLink) actions.push({ label: t('exchange.ewpLink'), icon: ExternalLinkIcon, run: () => window.open(primary.ewpLink!, '_blank', 'noopener') })
+  if (s.isMyStudent) {
+    actions.push({ label: t('coordinator.createExchange'), icon: PlusIcon, run: () => openCreateExchange(s.id) })
+    if (s.isPlaceholder) {
+      actions.push({ label: t('common.edit'), icon: SquarePenIcon, run: () => openEditStudent(s) })
+      actions.push({ label: t('coordinator.deleteStudent'), icon: Trash2Icon, danger: true, disabled: deletingStudentId.value === s.id, run: () => deleteStudent(s) })
+    }
+  }
+  return actions
+}
+
 function openAddModal() {
   studentModalMode.value = 'create'
   editingStudent.value = null
@@ -168,10 +187,10 @@ function onExchangeCreated(exchangeGuid: string) {
   <main class="min-h-screen bg-dark">
     <section class="page-container">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-bold text-light">{{ t('coordinator.title') }}</h1>
+        <h1 class="text-xl font-bold text-light sm:text-2xl">{{ t('coordinator.title') }}</h1>
         <button
           type="button"
-          class="flex items-center gap-2 rounded-lg bg-primary-strong px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark"
+          class="btn btn-primary"
           @click="openAddModal"
         >
           <PlusIcon class="h-4 w-4" />
@@ -179,18 +198,19 @@ function onExchangeCreated(exchangeGuid: string) {
         </button>
       </div>
 
-      <div class="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-primary/20 bg-dark-2 p-3">
-        <div class="min-w-[14rem] flex-1">
+      <div class="mb-4 flex flex-wrap items-center gap-2 sm:mb-6 sm:gap-3 sm:rounded-xl sm:border sm:border-primary/20 sm:bg-dark-2 sm:p-3">
+        <div class="min-w-0 flex-1 sm:min-w-[14rem]">
           <SearchInput v-model="studentSearch" :placeholder="t('coordinator.filters.search')" />
         </div>
-        <div v-if="academicYears.length >= 1" class="w-52">
+        <FilterDisclosure :active-count="[selectedAcademicYear, selectedPartnerInstitution].filter((v) => v !== null).length">
+        <div v-if="academicYears.length >= 1" class="w-full sm:w-52">
           <SearchableSelect
             v-model="selectedAcademicYear"
             :searchable="false"
             :options="academicYearFilterOptions"
           />
         </div>
-        <div class="w-52">
+        <div class="w-full sm:w-52">
           <SearchableSelect
             v-model="selectedPartnerInstitution"
             :searchable="true"
@@ -198,6 +218,7 @@ function onExchangeCreated(exchangeGuid: string) {
             :options="partnerInstitutionOptions"
           />
         </div>
+        </FilterDisclosure>
       </div>
 
       <div v-if="studentList.isPending.value" class="space-y-4">
@@ -215,10 +236,9 @@ function onExchangeCreated(exchangeGuid: string) {
       </div>
 
       <!-- Student table -->
-      <div v-else class="overflow-x-auto rounded-xl border border-primary/20 bg-dark-2">
-        <div class="min-w-[860px]">
-          <!-- Header row -->
-          <div class="coord-row-grid gap-4 border-b border-primary/20 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-light/40">
+      <div v-else class="md:overflow-clip md:rounded-xl md:border md:border-primary/20 md:bg-dark-2">
+        <div>
+          <div class="coord-row-grid coord-row-grid--head hidden gap-4 border-b border-primary/20 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-light/40 md:grid">
             <SortableHeader :label="t('coordinator.table.student')" sort-key="name" :active-key="studentList.sortKey.value" :dir="studentList.sortDir.value" @sort="studentList.toggleSort" />
             <span>{{ t('coordinator.table.exchange') }}</span>
             <span class="text-center">{{ t('coordinator.table.period') }}</span>
@@ -227,7 +247,7 @@ function onExchangeCreated(exchangeGuid: string) {
             <span></span>
           </div>
 
-          <div class="divide-y divide-primary/10">
+          <div class="space-y-2 md:space-y-0 md:divide-y md:divide-primary/10">
             <StudentRow
               v-for="student in students"
               :key="student.id"
@@ -235,6 +255,7 @@ function onExchangeCreated(exchangeGuid: string) {
               :actions-open="actionsMenu.openId.value === student.id"
               @open-exchanges="exchangesMenu.toggle(student.id, $event)"
               @open-actions="actionsMenu.toggle(student.id, $event)"
+              @open-sheet="sheetStudent = student"
               @create-exchange="openCreateExchange(student.id)"
               @copy-link="copyAccessLink"
               @navigate="exchangesMenu.close()"
@@ -269,6 +290,14 @@ function onExchangeCreated(exchangeGuid: string) {
         @edit="openEditStudent(actionsMenuStudent)"
         @create-exchange="openCreateExchange(actionsMenuStudent.id)"
         @delete="deleteStudent(actionsMenuStudent)"
+      />
+      <ActionSheet
+        v-if="sheetStudent"
+        :title="sheetStudent.name"
+        :subtitle="sheetStudent.jmbag ?? undefined"
+        :actions="studentActions(sheetStudent)"
+        :note="sheetStudent.isMyStudent ? undefined : t('coordinator.table.reassignedNote')"
+        @close="sheetStudent = null"
       />
     </section>
 

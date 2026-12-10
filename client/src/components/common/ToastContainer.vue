@@ -37,7 +37,7 @@ const icons: Record<ToastType, string> = {
             <p v-if="toast.message" class="toast__message">{{ toast.message }}</p>
           </div>
 
-          <button class="toast__close" aria-label="Close" @click="removeToast(toast.id)">
+          <button class="toast__close" aria-label="Close" title="Close" @click="removeToast(toast.id)">
             <XIcon class="h-4 w-4" :stroke-width="2" />
           </button>
         </div>

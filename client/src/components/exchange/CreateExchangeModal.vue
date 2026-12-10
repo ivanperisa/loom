@@ -214,9 +214,9 @@ const stepKeys = [
       style="max-height: 90vh"
     >
       <!-- Header -->
-      <div class="flex items-center justify-between border-b border-primary/20 px-8 py-5">
+      <div class="flex items-center justify-between border-b border-primary/20 px-5 py-4 sm:px-8 sm:py-5">
         <h2 id="create-exchange-title" class="text-xl font-semibold text-light">{{ t('createExchange.title') }}</h2>
-        <button :aria-label="t('common.close')"
+        <button :aria-label="t('common.close')" :title="t('common.close')"
           type="button"
           class="text-light/50 transition hover:text-light"
           @click="emit('close')"
@@ -226,7 +226,7 @@ const stepKeys = [
       </div>
 
       <!-- Step indicator -->
-      <div class="flex items-center gap-2 px-8 pt-5">
+      <div class="flex items-center gap-2 px-5 pt-5 sm:px-8">
         <template v-for="(key, index) in stepKeys" :key="index">
           <div
             class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold"
@@ -245,15 +245,15 @@ const stepKeys = [
           </div>
           <span
             class="text-xs font-medium"
-            :class="index + 1 <= currentStep ? 'text-light' : 'text-muted'"
+            :class="[index + 1 <= currentStep ? 'text-light' : 'text-muted', index + 1 === currentStep ? '' : 'max-sm:hidden']"
           >
             {{ t(key) }}
           </span>
-          <div v-if="index < stepKeys.length - 1" class="h-px flex-1 bg-primary/15"></div>
+          <div v-if="index < stepKeys.length - 1" class="h-px min-w-2 flex-1 bg-primary/15"></div>
         </template>
       </div>
 
-      <div class="min-h-0 flex-1 overflow-y-auto px-8 py-6">
+      <div class="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-8 sm:py-6">
         <p
           v-if="errorMessage"
           class="mb-5 rounded-xl border border-danger-text/35 bg-danger-fill px-4 py-3 text-sm text-danger-text"
@@ -491,10 +491,10 @@ const stepKeys = [
       </div>
 
       <!-- Footer -->
-      <div class="flex items-center justify-between border-t border-primary/20 px-8 py-5">
+      <div class="flex items-center justify-between border-t border-primary/20 px-5 py-4 sm:px-8 sm:py-5">
         <button
           type="button"
-          class="rounded-xl border border-hairline px-5 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-fill-soft disabled:opacity-40"
+          class="btn btn-secondary btn-lg"
           :disabled="currentStep === 1 || isSubmitting"
           @click="goBack"
         >
@@ -504,7 +504,7 @@ const stepKeys = [
         <button
           v-if="currentStep < TOTAL_STEPS"
           type="button"
-          class="rounded-xl bg-primary-strong px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark"
+          class="btn btn-primary btn-lg"
           @click="goNext"
         >
           {{ t('onboarding.next') }}
@@ -512,7 +512,7 @@ const stepKeys = [
         <button
           v-else
           type="button"
-          class="rounded-xl bg-primary-strong px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark disabled:opacity-60"
+          class="btn btn-primary btn-lg"
           :disabled="isSubmitting"
           @click="submitExchange"
         >

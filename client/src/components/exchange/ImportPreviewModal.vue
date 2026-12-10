@@ -69,7 +69,7 @@ async function apply() {
     <div class="import-dialog">
       <div class="import-header">
         <h2 id="import-preview-title" class="import-title">{{ t('learningAgreement.import.title') }}</h2>
-        <button type="button" class="import-close" :aria-label="t('common.close')" @click="emit('close')">&times;</button>
+        <button type="button" class="import-close" :aria-label="t('common.close')" :title="t('common.close')" @click="emit('close')">&times;</button>
       </div>
 
       <div class="import-context">

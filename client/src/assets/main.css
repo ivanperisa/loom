@@ -18,7 +18,7 @@
   --color-danger-strong: #dc2626;
   --color-warning: #fde047;
   --color-success: #4ade80;
-  --color-info: #fcd34d;
+  --color-info: #93c5fd;
   --color-violet: #c084fc;
 
   --color-primary-strong: var(--color-primary);
@@ -31,7 +31,7 @@
   --color-warning-text: var(--color-warning);
   --color-warning-fill: rgb(253 224 71 / 0.10);
   --color-info-text: var(--color-info);
-  --color-info-fill: rgb(252 211 77 / 0.20);
+  --color-info-fill: rgb(147 197 253 / 0.15);
   --color-violet-text: var(--color-violet);
   --color-violet-fill: rgb(192 132 252 / 0.15);
   --color-hairline-strong: rgb(255 255 255 / 0.20);
@@ -96,21 +96,215 @@
   scrollbar-color: var(--color-primary) transparent;
 }
 
+:root { color-scheme: dark; }
+[data-theme="light"] { color-scheme: light; }
+
 .page-container {
-  width: 90%;
-  max-width: 1600px;
+  width: 100%;
+  max-width: 1760px;
   margin: 0 auto;
-  padding: 2rem 0;
+  padding: 1.25rem 1rem;
+}
+@media (min-width: 640px) {
+  .page-container { padding: 2rem 1.5rem; }
+}
+@media (min-width: 1024px) {
+  .page-container { padding-left: 2.5rem; padding-right: 2.5rem; }
 }
 
-.page-container--wide {
-  width: 96%;
-  max-width: 1900px;
+/* Document tables (learning agreement, recognition, mapping scheme): the frame (headers, borders, empty cells)
+   follows the theme; slot colours come from the catalogue and are shown as stored, with dark text on them. */
+:root {
+  --doc-text: #f4f4f5;
+  --doc-text-2: #d4d4d8;
+  --doc-text-muted: #a1a1aa;
+  --doc-border: #3f3f46;
+  --doc-head-bg: #27272a;
+  --doc-sem-bg: #202022;
+  --doc-cell-bg: #18181b;
+  --doc-rec-head-bg: #2b2a1c;
+}
+[data-theme="light"] {
+  --doc-text: #000;
+  --doc-text-2: #333;
+  --doc-text-muted: #666;
+  --doc-border: #aaa;
+  --doc-head-bg: #d9d9d9;
+  --doc-sem-bg: #f2f2f2;
+  --doc-cell-bg: #fff;
+  --doc-rec-head-bg: #ffffcc;
 }
 
-/* Coordinator student list: header and rows share these columns. */
-.coord-row-grid {
+/* Horizontal scroll hint: shadows appear on the side that has more content. */
+.scroll-x-hint {
+  overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--color-dark), transparent) left / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--color-dark), transparent) right / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.35), transparent) left / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.35), transparent) right / 12px 100% no-repeat scroll;
+}
+
+/* Buttons: one system for the whole app.
+   btn-primary (main action), btn-secondary (outlined), btn-ghost (text), btn-danger-solid, btn-success,
+   sizes btn-sm / btn-lg, square icon buttons btn-icon (+ btn-icon-danger). */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .btn:focus-visible,
+  .btn-icon:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  .btn-sm { padding: 0.3125rem 0.75rem; font-size: 0.75rem; line-height: 1rem; }
+  .btn-lg { padding: 0.625rem 1.5rem; }
+
+  .btn-primary { background: var(--color-primary-strong); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--color-primary-strong) 85%, #000); }
+
+  .btn-secondary {
+    border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+    background: transparent;
+    color: var(--color-light);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  }
+
+  .btn-ghost { background: transparent; color: color-mix(in srgb, var(--color-light) 70%, transparent); }
+  .btn-ghost:hover:not(:disabled) { background: var(--color-fill-soft); color: var(--color-light); }
+
+  .btn-danger-solid { background: var(--color-danger-strong); color: #fff; }
+  .btn-danger-solid:hover:not(:disabled) { background: color-mix(in srgb, var(--color-danger-strong) 85%, #000); }
+
+  .btn-success { border-color: color-mix(in srgb, var(--color-success-text) 35%, transparent); color: var(--color-success-text); background: transparent; }
+  .btn-success:hover:not(:disabled) { background: var(--color-success-fill); }
+
+
+  .btn:disabled {
+    cursor: not-allowed;
+    border-color: transparent;
+    background: var(--color-fill-soft);
+    color: color-mix(in srgb, var(--color-light) 35%, transparent);
+  }
+
+  .btn-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.5rem;
+    color: color-mix(in srgb, var(--color-light) 50%, transparent);
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .btn-icon:hover:not(:disabled) { background: var(--color-fill); color: var(--color-light); }
+  .btn-icon-danger { color: color-mix(in srgb, var(--color-danger-text) 70%, transparent); }
+  .btn-icon-danger:hover:not(:disabled) { background: var(--color-danger-fill); color: var(--color-danger-text); }
+  .btn-icon:disabled { cursor: not-allowed; opacity: 0.35; }
+
+  .menu-item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 0.5rem;
+    padding: 0.375rem 0.625rem;
+    text-align: left;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-light);
+    transition: background-color 0.15s;
+  }
+  .menu-item:hover:not(:disabled) { background: var(--color-fill-soft); }
+  .menu-item:disabled { cursor: not-allowed; opacity: 0.5; }
+  .menu-item svg { color: color-mix(in srgb, var(--color-light) 55%, transparent); }
+  .menu-item--danger, .menu-item--danger svg { color: var(--color-danger-text); }
+  .menu-item--danger:hover:not(:disabled) { background: var(--color-danger-fill); }
+  .menu-divider { margin: 0.375rem 0; border-top: 1px solid var(--color-hairline); }
+}
+
+/* Admin partner courses (header in PartnerCourseList, rows in PartnerCourseRow). Below lg each course is a card. */
+.admin-course-grid {
   display: grid;
-  grid-template-columns: minmax(140px, 0.9fr) minmax(200px, 1.6fr) 200px 150px 60px 28px;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "code code code actions"
+    "name name name name"
+    "namehr namehr namehr namehr"
+    "sem level ects ects";
+  row-gap: 0.25rem;
   align-items: center;
 }
+.admin-course-grid.has-checkbox {
+  grid-template-columns: 24px auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "check code code code actions"
+    "check name name name name"
+    "check namehr namehr namehr namehr"
+    "check sem level ects ects";
+}
+.admin-course-grid--head { display: none; }
+.ac-check { grid-area: check; }
+.ac-code { grid-area: code; }
+.ac-name { grid-area: name; }
+.ac-name-hr { grid-area: namehr; }
+.ac-sem { grid-area: sem; }
+.ac-level { grid-area: level; }
+.ac-ects { grid-area: ects; }
+.ac-actions { grid-area: actions; }
+@media (min-width: 1024px) {
+  .admin-course-grid {
+    grid-template-columns: var(--code-col-width, 90px) minmax(140px, 1fr) minmax(140px, 1fr) 100px 120px 80px 76px;
+    grid-template-areas: none;
+    row-gap: 0;
+  }
+  .admin-course-grid.has-checkbox {
+    grid-template-columns: 32px var(--code-col-width, 90px) minmax(140px, 1fr) minmax(140px, 1fr) 100px 120px 80px 76px;
+    grid-template-areas: none;
+  }
+  .admin-course-grid--head { display: grid; }
+  .admin-course-grid > * { grid-area: auto; }
+}
+
+/* Coordinator student list: header and rows share these columns. Below md StudentRow shows a card instead. */
+.coord-row-grid {
+  display: none;
+  align-items: center;
+}
+.coord-cell-student { grid-area: student; }
+.coord-cell-exchange { grid-area: exchange; }
+.coord-cell-period { grid-area: period; }
+.coord-cell-status { grid-area: status; justify-self: end; }
+.coord-cell-links { grid-area: links; }
+.coord-cell-menu { grid-area: menu; }
+.coord-row-grid--head { display: none; }
+@media (min-width: 768px) {
+  .coord-row-grid {
+    display: grid;
+    grid-template-columns: minmax(170px, 1fr) minmax(200px, 1.7fr) 120px 110px 64px 28px;
+    grid-template-areas: "student exchange period status links menu";
+    row-gap: 0;
+  }
+  .coord-row-grid--head { display: grid; grid-template-areas: none; }
+  .coord-cell-status { justify-self: stretch; }
+}
+
+html { -webkit-tap-highlight-color: transparent; }
+button, .btn, [role="tab"] { -webkit-user-select: none; user-select: none; touch-action: manipulation; }

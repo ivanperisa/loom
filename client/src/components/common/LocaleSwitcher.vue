@@ -25,8 +25,8 @@ function setLocale(code: AppLocale) {
     <button
       v-if="variant === 'compact'"
       type="button"
-      class="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-light/60 transition hover:bg-fill hover:text-light"
-      :aria-label="loc.label"
+      class="btn btn-ghost btn-sm"
+      :aria-label="loc.label" :title="loc.label"
       :lang="loc.code"
       @click="setLocale(loc.code)"
     >
@@ -36,7 +36,7 @@ function setLocale(code: AppLocale) {
     <button
       v-else
       type="button"
-      class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-light/80 transition hover:bg-fill-soft hover:text-light"
+      class="menu-item"
       :lang="loc.code"
       @click="setLocale(loc.code)"
     >

@@ -177,7 +177,7 @@ const mappedCoursesPanel = ref<InstanceType<typeof PartnerCoursePanel> | null>(n
           <button
             v-if="learningAgreement?.status === documentStatus.Draft"
             type="button"
-            class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-500 disabled:opacity-60"
+            class="btn btn-primary"
             :disabled="learningAgreementMutations.setStatus.isPending.value || draft.isDirty"
             :title="draft.isDirty ? t('learningAgreement.unsavedChanges') : undefined"
             @click="setStatus(documentStatus.Approved)"
@@ -187,7 +187,7 @@ const mappedCoursesPanel = ref<InstanceType<typeof PartnerCoursePanel> | null>(n
           <button
             v-else-if="learningAgreement?.status === documentStatus.Approved"
             type="button"
-            class="rounded-lg border border-slate-500 px-4 py-2 text-sm font-medium text-muted transition hover:bg-slate-700/40 disabled:opacity-60"
+            class="btn btn-secondary"
             :disabled="learningAgreementMutations.setStatus.isPending.value"
             @click="setStatus(documentStatus.Draft)"
           >
@@ -230,7 +230,7 @@ const mappedCoursesPanel = ref<InstanceType<typeof PartnerCoursePanel> | null>(n
       </span>
       <button
         type="button"
-        class="shrink-0 rounded-lg border border-primary/20 px-3 py-1 text-xs font-medium text-light/60 transition hover:border-primary hover:text-primary-text"
+        class="btn btn-secondary btn-sm shrink-0"
         @click="draft.disarm()"
       >
         {{ t('partnerCourses.armedCancel') }}
@@ -296,15 +296,15 @@ const mappedCoursesPanel = ref<InstanceType<typeof PartnerCoursePanel> | null>(n
     />
 
     <!-- Course lists (editable only) -->
-    <div v-if="isEditable && exchange" class="mt-6 flex items-start gap-6">
-      <section class="min-w-0 basis-[60%] rounded-xl border border-primary/20 bg-dark-2 p-4" aria-labelledby="learning-agreement-available-courses">
+    <div v-if="isEditable && exchange" class="mt-6 flex flex-col gap-6 lg:flex-row lg:items-start">
+      <section class="min-w-0 rounded-xl border border-primary/20 bg-dark-2 p-4 lg:basis-1/2" aria-labelledby="learning-agreement-available-courses">
         <h3 id="learning-agreement-available-courses" class="mb-2 text-sm font-semibold text-primary-text">
           {{ t('partnerCourses.availableCourses') }}
         </h3>
         <p class="mb-3 text-xs text-light/60">{{ t('partnerCourses.dragHint') }}</p>
         <PartnerCoursePanel :exchange-id="exchangeId" variant="available" />
       </section>
-      <section class="min-w-0 basis-[40%] rounded-xl border border-primary/20 bg-dark-2 p-4" aria-labelledby="learning-agreement-mapped-courses">
+      <section class="min-w-0 rounded-xl border border-primary/20 bg-dark-2 p-4 lg:sticky lg:top-20 lg:basis-1/2" aria-labelledby="learning-agreement-mapped-courses">
         <h3 id="learning-agreement-mapped-courses" class="mb-2 flex items-center justify-between text-sm font-semibold text-success-text">
           <span>{{ t('partnerCourses.mappedCourses') }}</span>
           <span class="text-xs font-normal text-light/60">{{ totalAwardedEcts }} / {{ mappedCoursesPanel?.mappedCoursesTotalEcts ?? 0 }} ECTS</span>
@@ -317,12 +317,12 @@ const mappedCoursesPanel = ref<InstanceType<typeof PartnerCoursePanel> | null>(n
 
 <style scoped>
 .learning-agreement-semester-cell {
-  border: 1px solid #aaa;
-  background: #f2f2f2;
+  border: 1px solid var(--doc-border);
+  background: var(--doc-sem-bg);
   text-align: center;
   font-size: 14px;
   font-weight: bold;
-  color: #000;
+  color: var(--doc-text);
   padding: 4px 2px;
   vertical-align: middle;
 }

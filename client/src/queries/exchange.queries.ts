@@ -1,6 +1,7 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/vue-query'
 import { exchangeService } from '@/services/exchange.service'
+import { coordinatorService } from '@/services/coordinator.service'
 import { learningAgreementService } from '@/services/learningAgreement.service'
 import { recognitionService } from '@/services/recognition.service'
 import { mappingSchemeService } from '@/services/mappingScheme.service'
@@ -34,6 +35,28 @@ export function useExchangeQuery(guid: Guid) {
   return useQuery({
     queryKey: computed(() => queryKeys.exchangeDetails(toValue(guid))),
     queryFn: async ({ signal }) => (await exchangeService.getById(toValue(guid), signal)).data,
+  })
+}
+
+/**
+ * The same student's exchanges, for switching between them: the student's own list, or for a coordinator the
+ * student's row in their student list (found by JMBAG or name).
+ */
+export function useRelatedExchangesQuery(
+  exchange: MaybeRefOrGetter<ExchangeResponse | undefined>,
+  ownExchange: MaybeRefOrGetter<boolean>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+) {
+  return useQuery({
+    queryKey: computed(() => queryKeys.relatedExchanges(toValue(exchange)?.guid ?? '')),
+    queryFn: async ({ signal }) => {
+      const ex = toValue(exchange)!
+      if (toValue(ownExchange)) return (await exchangeService.getMine(signal)).data
+      const search = ex.studentJmbag ?? ex.studentName
+      const students = (await coordinatorService.getStudents({ search, page: 1, pageSize: 20 }, signal)).data.items
+      return students.find((s) => s.id === ex.studentId)?.exchanges ?? []
+    },
+    enabled: computed(() => toValue(enabled) && !!toValue(exchange)),
   })
 }
 
@@ -90,6 +113,12 @@ function invalidateExchange(client: QueryClient, guid: string) {
   })
 }
 
+function invalidateExchangeLists(client: QueryClient) {
+  client.invalidateQueries({ queryKey: queryKeys.myExchanges })
+  client.invalidateQueries({ queryKey: queryKeys.coordinatorStudents })
+  client.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'exchange' && q.queryKey[2] === 'related' })
+}
+
 function setExchange(client: QueryClient, guid: string, data: ExchangeResponse) {
   client.setQueryData(queryKeys.exchangeDetails(guid), data)
 }
@@ -102,8 +131,7 @@ export function useExchangeMutations(guid: Guid) {
     mutationFn: async (request: UpdateExchangeRequest) => (await exchangeService.update(id(), request)).data,
     onSuccess: (data) => {
       setExchange(client, id(), data)
-      client.invalidateQueries({ queryKey: queryKeys.myExchanges })
-      client.invalidateQueries({ queryKey: queryKeys.coordinatorStudents })
+      invalidateExchangeLists(client)
       return invalidateExchange(client, id())
     },
   })
@@ -112,8 +140,7 @@ export function useExchangeMutations(guid: Guid) {
     mutationFn: () => exchangeService.deleteExchange(id()),
     onSuccess: () => {
       client.removeQueries({ queryKey: queryKeys.exchange(id()) })
-      client.invalidateQueries({ queryKey: queryKeys.myExchanges })
-      client.invalidateQueries({ queryKey: queryKeys.coordinatorStudents })
+      invalidateExchangeLists(client)
     },
   })
 
@@ -126,8 +153,7 @@ export function useCreateExchange() {
     mutationFn: async (request: CreateExchangeRequest) => (await exchangeService.create(request)).data,
     onSuccess: (data) => {
       setExchange(client, data.guid, data)
-      client.invalidateQueries({ queryKey: queryKeys.myExchanges })
-      client.invalidateQueries({ queryKey: queryKeys.coordinatorStudents })
+      invalidateExchangeLists(client)
     },
   })
 }
@@ -149,8 +175,7 @@ export function useLearningAgreementMutations(guid: Guid) {
     mutationFn: async (request: UpdateLearningAgreementStatusRequest) => (await learningAgreementService.updateStatus(id(), request)).data,
     onSuccess: (data) => {
       setExchange(client, id(), data)
-      client.invalidateQueries({ queryKey: queryKeys.myExchanges })
-      client.invalidateQueries({ queryKey: queryKeys.coordinatorStudents })
+      invalidateExchangeLists(client)
       return invalidateExchange(client, id())
     },
   })

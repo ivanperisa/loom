@@ -88,7 +88,7 @@ async function submit() {
       <!-- Header -->
       <div class="flex items-center justify-between border-b border-primary/20 px-8 py-5">
         <h2 id="edit-exchange-title" class="text-xl font-semibold text-light">{{ t('exchange.editExchange') }}</h2>
-        <button :aria-label="t('common.close')" type="button" class="text-light/50 transition hover:text-light" @click="emit('close')">
+        <button :aria-label="t('common.close')" :title="t('common.close')" type="button" class="text-light/50 transition hover:text-light" @click="emit('close')">
           <XIcon class="h-5 w-5" />
         </button>
       </div>
@@ -121,7 +121,7 @@ async function submit() {
               class="mt-3 flex items-start gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2.5"
             >
               <TriangleAlertIcon class="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-              <p class="text-xs text-info-text">
+              <p class="text-xs text-warning-text">
                 {{ t('exchange.editLockedByLearningAgreement') }}<br />
                 {{ t('exchange.editLockedByLearningAgreementHint') }}
               </p>
@@ -182,14 +182,14 @@ async function submit() {
       <div class="flex justify-end gap-3 border-t border-primary/20 px-8 py-4">
         <button
           type="button"
-          class="rounded-lg px-4 py-2 text-sm font-medium text-light/60 transition hover:text-light"
+          class="btn btn-ghost"
           @click="emit('close')"
         >
           {{ t('common.cancel') }}
         </button>
         <button
           type="button"
-          class="rounded-lg bg-primary-strong px-5 py-2 text-sm font-semibold text-white transition hover:bg-primary/80 disabled:opacity-50"
+          class="btn btn-primary"
           :disabled="isSubmitting"
           @click="submit"
         >

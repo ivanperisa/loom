@@ -12,7 +12,7 @@ const { t } = useI18n()
       <p class="mt-2 text-sm text-light/60">{{ t('notFound.message') }}</p>
       <RouterLink
         to="/"
-        class="mt-6 inline-block rounded-lg bg-primary-strong px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark"
+        class="btn btn-primary mt-6"
       >
         {{ t('notFound.home') }}
       </RouterLink>

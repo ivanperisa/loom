@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useExchangeContext } from '@/composables/useExchangeContext'
+import PanelHeaderBar from '@/components/common/PanelHeaderBar.vue'
 import { useMappingSchemeQuery, useRecognitionMutations } from '@/queries/exchange.queries'
 import ErrorAlert from '@/components/common/ErrorAlert.vue'
 import { useTheme } from '@/composables/useTheme'
@@ -198,7 +199,7 @@ function cellStyle(slot: HomeSlotResponse): Record<string, string> {
   const hasEntries = entriesForSlot(slot.id).length > 0
   const mode: SlotMode | undefined = hasEntries ? slotMode.AtExchange : learningAgreementModeBySlot.value.get(slot.id)
   const showOutline = mode === slotMode.AtHome
-  const outline = showOutline ? `3px solid ${modeOutlineColor.AtHome}` : '1px solid #aaa'
+  const outline = showOutline ? `3px solid ${modeOutlineColor.AtHome}` : '1px solid var(--doc-border)'
   return {
     backgroundColor: bg,
     outline,
@@ -259,9 +260,7 @@ watch(mappingScheme, rebuildLocal, { immediate: true })
     <ErrorAlert v-else-if="loadError" :error="loadError" @retry="recognitionQuery.refetch(); mappingSchemeQuery.refetch()" />
 
     <template v-else>
-      <div class="relative mb-4 flex min-h-[38px] items-center justify-center">
-        <span class="text-sm font-semibold text-light/80">{{ homeProfileName }}</span>
-      </div>
+      <PanelHeaderBar :home-profile-name="homeProfileName" />
 
       <!-- Phase 1: not yet available -->
       <div
@@ -278,7 +277,7 @@ watch(mappingScheme, rebuildLocal, { immediate: true })
 
       <DocTableGrid>
         <tr v-for="sem in SEMESTERS" :key="sem" :style="{ height: sem === 4 ? '50px' : '90px' }">
-          <td class="ms-sem">{{ sem }}</td>
+          <th scope="row" class="ms-sem">{{ sem }}</th>
           <td
             v-for="slot in slotsForSemester(sem)"
             :key="slot.id"
@@ -371,20 +370,22 @@ watch(mappingScheme, rebuildLocal, { immediate: true })
 
 <style scoped>
 .ms-sem {
-  border: 1px solid #aaa;
-  background: #f2f2f2;
+  border: 1px solid var(--doc-border);
+  background: var(--doc-sem-bg);
   text-align: center;
   font-size: 14px;
   font-weight: bold;
-  color: #000;
+  color: var(--doc-text);
   vertical-align: middle;
 }
 .ms-slot-cell {
-  border: 1px solid #aaa;
+  border: 1px solid var(--doc-border);
   vertical-align: top;
   padding: 8px;
 }
 .ms-cell-name {
+  overflow-wrap: anywhere;
+  hyphens: auto;
   font-size: 13px;
   font-weight: 700;
   color: #000;

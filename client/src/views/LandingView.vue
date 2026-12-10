@@ -40,7 +40,7 @@ function openAccess() {
 
 <template>
   <main class="landing-root relative min-h-screen overflow-hidden text-light">
-    <div class="absolute right-6 top-0 z-20 flex h-16 items-center gap-3">
+    <div class="absolute right-4 top-0 z-20 flex h-14 items-center gap-3 sm:right-6 sm:h-16">
       <ThemeToggleButton />
       <LocaleSwitcher />
     </div>
@@ -48,9 +48,9 @@ function openAccess() {
     <div class="absolute inset-0 bg-dark"></div>
 
     <div class="relative z-10 flex min-h-screen flex-col lg:flex-row">
-      <section class="relative flex w-full items-center px-6 py-12 lg:w-1/3 lg:px-12">
+      <section class="relative z-10 flex w-full flex-1 items-stretch sm:items-center sm:px-6 sm:py-12 lg:w-1/3 lg:flex-none lg:px-12">
         <article
-          class="landing-card relative w-full max-w-xl bg-dark p-8 pb-12 lg:translate-x-[80px] lg:rounded-[0_30px_30px_0]"
+          class="landing-card relative -mt-7 w-full max-w-xl bg-dark p-6 pb-14 max-sm:rounded-b-none max-sm:rounded-t-[28px] max-sm:border-x-0 max-sm:border-b-0 sm:mt-0 sm:p-8 sm:pb-12 lg:translate-x-[80px] lg:rounded-[0_30px_30px_0]"
         >
           <p v-if="loginFailed" role="alert" class="mb-4 rounded-lg border border-danger/30 bg-danger-fill px-3 py-2 text-sm text-danger-text">
             {{ t('common.signInFailed') }}
@@ -64,15 +64,15 @@ function openAccess() {
             {{ t('landing.accessTab') }}
           </button>
 
-          <h1 class="text-4xl font-black tracking-tight text-light sm:text-5xl">{{ t('common.appName') }}</h1>
-          <p class="mt-4 text-lg font-semibold text-primary-text">{{ t('landing.tagline') }}</p>
-          <p class="mt-5 max-w-md text-sm leading-7 text-light sm:text-base">
+          <h1 class="text-3xl font-black tracking-tight text-light sm:text-5xl">{{ t('common.appName') }}</h1>
+          <p class="mt-3 text-base font-semibold text-primary-text sm:mt-4 sm:text-lg">{{ t('landing.tagline') }}</p>
+          <p class="mt-3 max-w-md text-sm leading-6 text-light/80 sm:mt-5 sm:leading-7 sm:text-base sm:text-light">
             {{ t('landing.description') }}
           </p>
 
           <button
             @click="login"
-            class="mt-8 flex items-center gap-3 rounded-full bg-white px-6 py-3 font-medium text-[#3c4043] shadow-md transition-shadow duration-200 hover:shadow-lg cursor-pointer"
+            class="mt-6 flex w-full items-center justify-center gap-3 rounded-full bg-white px-6 py-3 sm:mt-8 sm:w-auto sm:justify-start font-medium text-[#3c4043] shadow-md transition-shadow duration-200 hover:shadow-lg cursor-pointer"
           >
             <svg width="20" height="20" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -104,7 +104,7 @@ function openAccess() {
               />
               <button
                 type="submit"
-                class="shrink-0 rounded-lg bg-primary-strong px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark"
+                class="btn btn-primary btn-lg shrink-0"
               >
                 {{ t('landing.accessUidButton') }}
               </button>
@@ -116,7 +116,7 @@ function openAccess() {
         </article>
       </section>
 
-      <section class="relative flex w-full flex-1 items-center justify-center overflow-hidden p-8">
+      <section class="relative order-first flex min-h-[38vh] w-full shrink-0 items-center justify-center overflow-hidden px-6 pb-12 pt-16 sm:min-h-[45vh] sm:p-8 lg:order-none lg:min-h-0 lg:flex-1">
         <svg viewBox="40 0 1000 700" class="network-svg absolute inset-0 h-full w-full opacity-70" aria-hidden="true">
           <g fill="none" stroke="#FB923C" stroke-width="2">
             <path d="M110 140 L320 200 L520 120 L760 220 L900 150" />
@@ -151,7 +151,7 @@ function openAccess() {
         <div class="floating floating-d"></div>
 
         <!-- The left padding balances the letter-spacing trailing each line, which would push centred lines off-centre. -->
-        <h2 class="relative z-10 max-w-3xl text-balance pl-[0.2em] text-center text-3xl font-black uppercase leading-tight tracking-[0.2em] text-light sm:text-5xl">
+        <h2 class="relative z-10 max-w-3xl text-balance pl-[0.2em] text-center text-2xl font-black uppercase leading-tight tracking-[0.2em] text-light sm:text-5xl">
           {{ t('landing.visualTitle') }}
         </h2>
       </section>
@@ -173,6 +173,7 @@ function openAccess() {
   box-shadow: 6px 6px 36px rgba(0, 0, 0, 0.18);
 }
 
+@media (hover: hover) and (min-width: 640px) {
 .landing-card:hover {
   transform: translateY(-2px);
   box-shadow:
@@ -184,6 +185,11 @@ function openAccess() {
   box-shadow:
     0 8px 32px rgba(0, 0, 0, 0.12),
     0 0 40px rgba(234, 88, 12, 0.08);
+}
+}
+@media (max-width: 639px) {
+  .landing-card { box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45); }
+  [data-theme="light"] .landing-card { box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.12); }
 }
 
 .floating {

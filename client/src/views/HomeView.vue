@@ -50,7 +50,6 @@ const soleExchange = computed(() =>
   filteredSummaries.value.length === 1 ? filteredSummaries.value[0] : null,
 )
 
-
 function openCreateModal() {
   showCreateModal.value = true
 }
@@ -74,7 +73,7 @@ async function reRequestCoordinatorRole() {
 <template>
   <main class="min-h-screen bg-dark">
     <section class="page-container">
-      <h1 class="text-3xl font-bold text-light">
+      <h1 class="text-2xl font-bold text-light sm:text-3xl">
         {{ t('home.welcome', { name: displayName }) }}
       </h1>
 
@@ -94,7 +93,7 @@ async function reRequestCoordinatorRole() {
         <span class="text-sm text-danger-text">{{ t('home.coordinatorRequestRejected') }}</span>
         <button
           type="button"
-          class="ml-4 rounded-lg border border-primary/50 px-4 py-1.5 text-xs font-semibold text-primary-text transition hover:bg-primary/20 disabled:opacity-50"
+          class="btn btn-secondary btn-sm ml-4"
           :disabled="requestingCoordinator"
           @click="reRequestCoordinatorRole"
         >
@@ -119,10 +118,10 @@ async function reRequestCoordinatorRole() {
 
       <template v-else>
         <!-- Header with title + create button -->
-        <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-3 sm:mt-8">
           <h2 class="text-xl font-semibold text-light">{{ t('home.myExchanges') }}</h2>
-          <div class="flex items-center gap-3">
-            <div v-if="academicYears.length >= 1" class="w-40">
+          <div class="flex w-full items-center gap-3 sm:w-auto">
+            <div v-if="academicYears.length >= 1" class="min-w-0 flex-1 sm:w-40 sm:flex-none">
               <SearchableSelect
                 v-model="selectedAcademicYear"
                 :searchable="false"
@@ -131,7 +130,7 @@ async function reRequestCoordinatorRole() {
             </div>
             <button
               type="button"
-              class="rounded-lg bg-primary-strong px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark"
+              class="btn btn-primary ml-auto shrink-0 sm:ml-0 sm:px-6 sm:py-2.5"
               @click="openCreateModal"
             >
               + {{ t('home.createNew') }}
@@ -179,7 +178,7 @@ async function reRequestCoordinatorRole() {
                 :href="soleExchange.ewpLink"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-primary/30 px-2.5 py-1 text-xs font-medium text-primary-text transition hover:border-primary hover:bg-primary/10"
+                class="btn btn-secondary btn-sm pointer-events-auto"
                 @click.stop
               >
                 <ExternalLinkIcon :size="11" />
@@ -190,22 +189,49 @@ async function reRequestCoordinatorRole() {
         </div>
 
         <!-- Multiple exchanges: table -->
-        <div v-else class="mt-4 overflow-x-auto rounded-xl border border-primary/20 bg-dark-2">
-          <div class="min-w-[640px]">
-            <div class="home-row-grid gap-4 border-b border-primary/20 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-light/40">
+        <div v-else class="mt-4 sm:overflow-clip sm:rounded-xl sm:border sm:border-primary/20 sm:bg-dark-2">
+          <div>
+            <div class="home-row-grid home-row-grid--head gap-4 border-b border-primary/20 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-light/40">
               <span>{{ t('coordinator.table.exchange') }}</span>
               <span>{{ t('coordinator.table.period') }}</span>
               <span class="text-center">{{ t('coordinator.table.learningAgreement') }}</span>
               <span></span>
             </div>
 
-            <div class="divide-y divide-primary/10">
-              <div v-for="ex in filteredSummaries" :key="ex.id" class="group relative">
+            <div class="space-y-2 sm:space-y-0 sm:divide-y sm:divide-primary/10">
+              <div v-for="ex in filteredSummaries" :key="ex.id" class="group relative max-sm:rounded-2xl max-sm:border max-sm:border-primary/20 max-sm:bg-dark-2">
                 <RouterLink
                   :to="`/exchange/${ex.guid}`"
-                  class="absolute inset-0 z-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
+                  class="absolute inset-0 z-0 max-sm:rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
                   :aria-label="`${ex.partnerInstitutionName} — ${ex.academicYear}`"
                 />
+                <div class="relative pointer-events-none rounded-2xl p-4 transition group-active:bg-dark sm:hidden">
+                  <div class="flex items-start justify-between gap-3">
+                    <p class="min-w-0 font-semibold text-light">{{ ex.partnerInstitutionName }}</p>
+                    <span class="shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold" :class="statusColorClass[ex.learningAgreementStatus]">
+                      {{ t(`documentStatus.${ex.learningAgreementStatus}`) }}
+                    </span>
+                  </div>
+                  <p class="mt-0.5 truncate text-xs text-light/45">
+                    {{ ex.homeProgramName }}<span v-if="ex.homeProfileName"> &middot; {{ ex.homeProfileName }}</span>
+                  </p>
+                  <div class="mt-2 flex items-center justify-between gap-3 text-sm text-light/70">
+                    <span>{{ ex.academicYear }} <span class="text-light/45">{{ t(`exchangeSemester.${ex.semesterType}`) }}</span></span>
+                    <a
+                      v-if="ex.ewpLink"
+                      :href="ex.ewpLink"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      :title="t('exchange.ewpLink')"
+                      :aria-label="t('exchange.ewpLink')"
+                      class="btn-icon pointer-events-auto h-9 w-9 shrink-0"
+                      @click.stop
+                    >
+                      <ExternalLinkIcon :size="14" />
+                    </a>
+                  </div>
+                </div>
+
                 <div class="home-row-grid relative pointer-events-none gap-4 px-4 py-3 transition group-hover:bg-dark">
                   <div class="min-w-0">
                     <p class="truncate text-sm font-semibold text-light">{{ ex.partnerInstitutionName }}</p>
@@ -236,7 +262,7 @@ async function reRequestCoordinatorRole() {
                       target="_blank"
                       rel="noopener noreferrer"
                       :title="t('exchange.ewpLink')"
-                      class="pointer-events-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-light/40 transition hover:bg-primary/10 hover:text-primary-text"
+                      class="btn-icon pointer-events-auto shrink-0"
                       @click.stop
                     >
                       <ExternalLinkIcon :size="12" />
@@ -261,8 +287,13 @@ async function reRequestCoordinatorRole() {
 
 <style scoped>
 .home-row-grid {
-  display: grid;
-  grid-template-columns: minmax(220px, 1.6fr) 160px 150px 44px;
-  align-items: center;
+  display: none;
+}
+@media (min-width: 640px) {
+  .home-row-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) 130px 130px 44px;
+    align-items: center;
+  }
 }
 </style>

@@ -17,19 +17,23 @@ const tabs = [
 
 type Tab = typeof tabs[number]['key']
 const VALID_TABS = tabs.map((t) => t.key)
-const activeTab = ref<Tab>(
-  VALID_TABS.includes(route.query.tab as Tab) ? (route.query.tab as Tab) : 'users',
-)
+const tabFromUrl = (): Tab => (VALID_TABS.includes(route.query.tab as Tab) ? (route.query.tab as Tab) : 'users')
+const activeTab = ref<Tab>(tabFromUrl())
 
 watch(activeTab, (tab) => {
-  router.replace({ query: { ...route.query, tab } })
+  if (tab === tabFromUrl()) return
+  router.push({ query: { tab } })
 })
+watch(
+  () => route.query.tab,
+  () => (activeTab.value = tabFromUrl()),
+)
 </script>
 
 <template>
   <main class="min-h-screen bg-dark">
-    <section class="page-container space-y-8">
-      <h1 class="text-3xl font-bold text-light">{{ t('admin.title') }}</h1>
+    <section class="page-container space-y-5 sm:space-y-8">
+      <h1 class="text-xl font-bold text-light sm:text-3xl">{{ t('admin.title') }}</h1>
 
       <TabBar v-model="activeTab" id-prefix="admin" variant="pill" :tabs="tabs.map((tab) => ({ key: tab.key, label: tab.label() }))" />
 

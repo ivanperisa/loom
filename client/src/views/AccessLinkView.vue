@@ -74,12 +74,12 @@ onMounted(async () => {
             {{ t('exchangeAccess.claimBody', { student: preview.studentName, partner: preview.partnerInstitutionName, year: preview.academicYear }) }}
           </p>
           <div class="mt-6 flex flex-wrap justify-end gap-3">
-            <RouterLink to="/home" class="rounded-lg px-4 py-2 text-sm font-medium text-light/70 hover:text-light">
+            <RouterLink to="/home" class="btn btn-ghost">
               {{ t('exchangeAccess.goHome') }}
             </RouterLink>
             <button
               type="button"
-              class="rounded-lg bg-primary-strong px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark disabled:opacity-50"
+              class="btn btn-primary"
               :disabled="claiming"
               @click="claim"
             >
@@ -94,7 +94,7 @@ onMounted(async () => {
             {{ state === 'notForYou' ? t('exchangeAccess.notForYou') : t('exchangeAccess.invalidBody') }}
           </p>
           <div class="mt-6 flex justify-end">
-            <RouterLink to="/" class="rounded-lg bg-primary-strong px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark">
+            <RouterLink to="/" class="btn btn-primary">
               {{ t('exchangeAccess.goHome') }}
             </RouterLink>
           </div>

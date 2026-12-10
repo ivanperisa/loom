@@ -172,7 +172,7 @@ async function save() {
         <div v-if="isDirty" class="mt-6 flex items-center gap-3">
           <button
             type="button"
-            class="rounded-lg bg-primary-strong px-5 py-2 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark disabled:opacity-50"
+            class="btn btn-primary"
             :disabled="saving"
             @click="save"
           >
@@ -180,7 +180,7 @@ async function save() {
           </button>
           <button
             type="button"
-            class="rounded-lg border border-primary/20 px-4 py-2 text-sm text-light/60 transition hover:text-light"
+            class="btn btn-secondary"
             @click="resetForm"
           >
             {{ t('common.cancel') }}

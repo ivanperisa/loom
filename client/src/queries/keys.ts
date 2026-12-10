@@ -9,6 +9,7 @@ export const queryKeys = {
   recognition: (guid: string) => [...queryKeys.exchange(guid), 'recognition'] as const,
   mappingScheme: (guid: string) => [...queryKeys.exchange(guid), 'mapping-scheme'] as const,
   partnerCourses: (guid: string) => [...queryKeys.exchange(guid), 'partner-courses'] as const,
+  relatedExchanges: (guid: string) => [...queryKeys.exchange(guid), 'related'] as const,
   versions: (guid: string, document: 'learningAgreement' | 'recognition') => [...queryKeys.exchange(guid), 'versions', document] as const,
 
   myExchanges: ['exchanges', 'mine'] as const,

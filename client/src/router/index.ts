@@ -10,13 +10,52 @@ declare module 'vue-router' {
     requiresOnboarding?: boolean
     requiresCoordinator?: boolean
     requiresAdmin?: boolean
-    /** Page uses the wide container; the header widens to match. */
-    wide?: boolean
+  }
+}
+
+// Data loads after the route renders, so wait until the page is tall enough to reach the saved position.
+function waitForHeight(top: number, timeout = 2000): Promise<void> {
+  return new Promise((resolve) => {
+    const start = performance.now()
+    const check = () => {
+      if (document.documentElement.scrollHeight >= top + window.innerHeight || performance.now() - start > timeout) resolve()
+      else requestAnimationFrame(check)
+    }
+    check()
+  })
+}
+
+// The router only saves the position when the page is already hidden on unload, which a reload doesn't guarantee.
+const RELOAD_SCROLL_KEY = 'loom:reload-scroll'
+window.addEventListener('pagehide', () => {
+  sessionStorage.setItem(RELOAD_SCROLL_KEY, JSON.stringify({ path: location.pathname + location.search, top: window.scrollY }))
+})
+function takeReloadScroll(fullPath: string): { left: number; top: number } | null {
+  const raw = sessionStorage.getItem(RELOAD_SCROLL_KEY)
+  sessionStorage.removeItem(RELOAD_SCROLL_KEY)
+  if (!raw) return null
+  try {
+    const saved = JSON.parse(raw) as { path: string; top: number }
+    return saved.path === fullPath.split('#')[0] && saved.top > 0 ? { left: 0, top: saved.top } : null
+  } catch {
+    return null
   }
 }
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  // Reload and back/forward return to where you were; a new page starts at the top. Paging, searching or
+  // switching tabs within the same page keeps the position.
+  async scrollBehavior(to, from, savedPosition) {
+    if (!from.matched.length) savedPosition = takeReloadScroll(to.fullPath) ?? savedPosition
+    if (savedPosition) {
+      await waitForHeight(savedPosition.top)
+      return savedPosition
+    }
+    if (to.hash) return { el: to.hash, top: 80 }
+    if (to.path === from.path && to.query.institution === from.query.institution) return false
+    return { top: 0 }
+  },
   routes: [
     {
       path: '/',
@@ -32,7 +71,7 @@ const router = createRouter({
     {
       path: '/guest/exchange/:exchangeId',
       component: () => import('@/views/GuestExchangeView.vue'),
-      meta: { requiresAuth: false, wide: true }
+      meta: { requiresAuth: false }
     },
     {
       path: '/callback',
@@ -58,7 +97,7 @@ const router = createRouter({
     {
       path: '/exchange/:exchangeId',
       component: () => import('@/views/ExchangeView.vue'),
-      meta: { requiresAuth: true, requiresOnboarding: true, wide: true }
+      meta: { requiresAuth: true, requiresOnboarding: true }
     },
     {
       path: '/settings',

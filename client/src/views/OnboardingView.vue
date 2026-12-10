@@ -163,7 +163,7 @@ async function finishOnboarding() {
         </div>
 
         <!-- Card -->
-        <div class="rounded-2xl border border-primary/20 bg-dark-2 p-6 shadow-xl sm:p-8">
+        <div class="rounded-2xl border border-primary/20 bg-dark-2 p-4 sm:p-6 shadow-xl sm:p-8">
           <!-- Logo placeholder -->
           <div class="mb-6 flex justify-center">
             <div class="flex h-14 w-14 items-center justify-center rounded-full bg-primary">
@@ -288,7 +288,7 @@ async function finishOnboarding() {
           <div class="mt-8 flex items-center justify-between">
             <button
               type="button"
-              class="rounded-lg border border-slate-500 px-4 py-2 text-sm text-muted transition hover:bg-slate-700/40 disabled:opacity-40"
+              class="btn btn-secondary"
               :disabled="currentStep === 1 || isSubmitting"
               @click="goBack"
             >
@@ -298,7 +298,7 @@ async function finishOnboarding() {
             <button
               v-if="currentStep < totalSteps"
               type="button"
-              class="rounded-lg bg-primary-strong px-5 py-2 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark"
+              class="btn btn-primary"
               @click="goNext"
             >
               {{ t('onboarding.next') }}
@@ -307,7 +307,7 @@ async function finishOnboarding() {
             <button
               v-else
               type="button"
-              class="rounded-lg bg-primary-strong px-5 py-2 text-sm font-semibold text-white transition hover:bg-primary-light hover:text-dark disabled:opacity-60"
+              class="btn btn-primary"
               :disabled="isSubmitting"
               @click="finishOnboarding"
             >
