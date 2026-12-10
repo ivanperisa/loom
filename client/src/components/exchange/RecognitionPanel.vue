@@ -227,9 +227,6 @@ function downloadOfficial() {
       <!-- Table 1: agreed recognition (frozen once final recognition starts) -->
       <h3 class="mb-2 text-sm font-semibold text-light/80">
         {{ t('recognition.agreedMappingTitle') }}
-        <span v-if="recognition.agreedVersionNo" class="font-normal text-light/50">
-          · {{ t('recognition.agreedFromVersion', { n: recognition.agreedVersionNo }) }}
-        </span>
       </h3>
       <div v-if="agreedEntries.length === 0" class="rounded-xl border border-primary/20 bg-dark-2 p-8 text-center">
         <p class="text-light/60">{{ t('recognition.noAgreed') }}</p>

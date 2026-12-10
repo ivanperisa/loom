@@ -396,7 +396,6 @@ export default {
     AfterExchange: 'After exchange',
   },
   recognition: {
-    agreedFromVersion: 'from the approved learning agreement, version {n}',
     noAgreed: 'The agreed recognition appears once the coordinator approves the learning agreement.',
     startedBy: 'started on {date} ({name})',
     approvedHint: 'Approved by the coordinator. To change something, the coordinator sends it back to draft.',
@@ -561,6 +560,7 @@ export default {
   },
   table: {
     semester: 'Semester',
+    semesterShort: 'Sem.',
     clickToChange: 'Click a cell to change status',
   },
   admin: {

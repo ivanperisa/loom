@@ -398,7 +398,6 @@ export default {
     AfterExchange: 'Nakon razmjene',
   },
   recognition: {
-    agreedFromVersion: 'iz odobrenog ugovora o učenju, verzija {n}',
     noAgreed: 'Dogovoreno priznavanje pojavljuje se kad koordinator odobri ugovor o učenju.',
     startedBy: 'započeto {date} ({name})',
     approvedHint: 'Odobrio koordinator. Za izmjene ga koordinator vraća u nacrt.',
@@ -563,6 +562,7 @@ export default {
   },
   table: {
     semester: 'Semestar',
+    semesterShort: 'Sem.',
     clickToChange: 'Kliknite na ćeliju za promjenu statusa',
   },
   admin: {

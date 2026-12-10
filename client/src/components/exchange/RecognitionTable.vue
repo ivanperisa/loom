@@ -122,7 +122,7 @@ const courseGroups = computed<CourseGroup[]>(() => {
 
 <template>
   <div class="doc-table-wrap">
-    <div class="scroll-x-hint rounded-sm" tabindex="0" :aria-label="t('recognition.col.partnerName')">
+    <div class="scroll-x-hint rounded-lg" tabindex="0" :aria-label="t('recognition.col.partnerName')">
     <table
       :lang="locale"
       class="rec-table" style="border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1200px; font-size: 11px; color: var(--doc-text); table-layout: fixed;"
@@ -148,7 +148,7 @@ const courseGroups = computed<CourseGroup[]>(() => {
       <thead>
         <tr>
           <th class="rec-th rec-sticky-1" style="min-width: 70px">{{ t('recognition.col.partnerCode') }}</th>
-          <th class="rec-th rec-sticky-2" style="min-width: 160px">{{ t('recognition.col.partnerName') }}</th>
+          <th class="rec-th" style="min-width: 160px">{{ t('recognition.col.partnerName') }}</th>
           <th class="rec-th" style="min-width: 90px">{{ t('recognition.col.enrollmentStatus') }}</th>
           <th class="rec-th" style="min-width: 70px">{{ t('recognition.col.partnerHours') }}</th>
           <th class="rec-th" style="min-width: 40px">{{ t('recognition.col.partnerEcts') }}</th>
@@ -175,7 +175,7 @@ const courseGroups = computed<CourseGroup[]>(() => {
                 <CourseUrlLink v-if="group.partnerCourseUrl" block :url="group.partnerCourseUrl" :title="t('admin.institutions.courseUrl')" />
               </span>
             </td>
-            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td rec-sticky-2" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : 'var(--doc-cell-bg)' }">
+            <td v-if="idx === 0" :rowspan="group.rows.length" class="rec-td" :style="{ background: group.isNotPassed ? NOT_PASSED_BG : 'var(--doc-cell-bg)' }">
               {{ group.partnerCourseName }}
               <div v-if="group.partnerCourseNameHr" class="rec-name-hr">{{ group.partnerCourseNameHr }}</div>
             </td>
@@ -272,22 +272,24 @@ const courseGroups = computed<CourseGroup[]>(() => {
   color: #000;
 }
 .rec-row--not-passed .rec-name-hr { color: #666; }
-.rec-sticky-1,
-.rec-sticky-2 {
+.rec-sticky-1 {
   position: sticky;
+  left: 0;
   z-index: 2;
 }
-.rec-sticky-1 { left: 0; }
-.rec-sticky-2 { left: 70px; box-shadow: 6px 0 8px -4px rgba(0, 0, 0, 0.45); }
-/* Separate borders so the sticky columns keep theirs while the rest scrolls under them. */
+/* Separate borders so the sticky column keeps its borders while the rest scrolls under it. */
 .rec-table th,
 .rec-table td {
   border-width: 0 1px 1px 0 !important;
 }
 .rec-table thead tr:first-child th { border-top-width: 1px !important; }
 .rec-table .rec-sticky-1 { border-left-width: 1px !important; }
-.rec-th.rec-sticky-1,
-.rec-th.rec-sticky-2 { z-index: 3; }
+/* Rounded outer corners: the corner cells curve their own borders, so nothing gets clipped. */
+.rec-table thead tr:first-child > :first-child { border-top-left-radius: 8px; }
+.rec-table thead tr:first-child > :last-child { border-top-right-radius: 8px; }
+.rec-table tbody tr:last-child > :first-child { border-bottom-left-radius: 8px; }
+.rec-table tbody tr:last-child > :last-child { border-bottom-right-radius: 8px; }
+.rec-th.rec-sticky-1 { z-index: 3; }
 .rec-td,
 .rec-th {
   overflow-wrap: anywhere;

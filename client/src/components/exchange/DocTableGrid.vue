@@ -10,7 +10,7 @@ withDefaults(
   {
     totalCols: 30,
     minWidth: 900,
-    firstColWidth: 50,
+    firstColWidth: 40,
   },
 )
 
@@ -19,7 +19,7 @@ const { t, locale } = useI18n()
 
 <template>
   <div class="doc-table-wrap">
-    <div class="scroll-x-hint rounded-sm" tabindex="0" :aria-label="t('table.semester')">
+    <div class="scroll-x-hint rounded-lg" tabindex="0" :aria-label="t('table.semester')">
       <table :lang="locale" :style="{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: `${minWidth}px`, tableLayout: 'fixed' }">
         <colgroup>
           <col :style="{ width: `${firstColWidth}px` }" />
@@ -27,7 +27,7 @@ const { t, locale } = useI18n()
         </colgroup>
         <thead>
           <tr>
-            <th class="doc-head doc-sticky">{{ t('table.semester') }}</th>
+            <th class="doc-head doc-sticky" :title="t('table.semester')"><span aria-hidden="true">{{ t('table.semesterShort') }}</span><span class="sr-only">{{ t('table.semester') }}</span></th>
             <th v-for="col in totalCols" :key="col" class="doc-head doc-head--num">{{ col }}</th>
           </tr>
         </thead>
@@ -75,7 +75,6 @@ const { t, locale } = useI18n()
   position: sticky;
   left: 0;
   z-index: 2;
-  box-shadow: 6px 0 8px -4px rgba(0, 0, 0, 0.45);
 }
 
 /* Separate borders (each cell owns its right and bottom edge) so the sticky column keeps its borders while the
@@ -91,4 +90,9 @@ thead th {
 :deep(tbody > tr > th:first-child) {
   border-left-width: 1px !important;
 }
+/* Rounded outer corners: the corner cells curve their own borders, so nothing gets clipped. */
+table thead tr:first-child > :first-child { border-top-left-radius: 8px; }
+table thead tr:first-child > :last-child { border-top-right-radius: 8px; }
+table :deep(tbody tr:last-child > :first-child) { border-bottom-left-radius: 8px; }
+table :deep(tbody tr:last-child > :last-child) { border-bottom-right-radius: 8px; }
 </style>
