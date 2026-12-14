@@ -526,7 +526,7 @@ namespace Loom.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("chk_slot_exactly_one_source", "(course_id IS NOT NULL AND course_group_id IS NULL) OR (course_id IS NULL AND course_group_id IS NOT NULL)");
 
-                            t.HasCheckConstraint("slot_semester_check", "semester >= 1 AND semester <= 4");
+                            t.HasCheckConstraint("slot_semester_check", "semester >= 1");
 
                             t.HasCheckConstraint("slot_slot_position_check", "slot_position >= 1 AND slot_position <= 30");
                         });
