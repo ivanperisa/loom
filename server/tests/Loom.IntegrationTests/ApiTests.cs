@@ -49,6 +49,80 @@ public class ApiTests(DatabaseFixture fixture) : HttpTest(fixture)
     }
 
     [Fact]
+    public async Task Only_admins_can_edit_the_study_structure()
+    {
+        await using var factory = Factory();
+        async Task<HttpClient> As(UserRole role)
+        {
+            var id = await NewUser(role);
+            return await LoggedIn(factory, await Db(db => db.Users.Where(u => u.Id == id).Select(u => u.Email).SingleAsync(Ct)));
+        }
+        var student = await As(UserRole.Student);
+        var coordinator = await As(UserRole.Coordinator);
+        var admin = await As(UserRole.Admin);
+
+        // Every route refuses everyone but an admin.
+        var body = new { };
+        (HttpMethod Method, string Path, object? Body)[] routes =
+        [
+            (HttpMethod.Post, "home-programs", body), (HttpMethod.Put, "home-programs/10", body), (HttpMethod.Delete, "home-programs/10", null),
+            (HttpMethod.Post, "home-programs/10/profiles", body), (HttpMethod.Put, "home-profiles/101", body), (HttpMethod.Delete, "home-profiles/101", null),
+            (HttpMethod.Get, "home-profiles/101/slots", null), (HttpMethod.Put, "home-profiles/101/slots", body),
+            .. new[] { "home-slot-types", "home-courses", "home-course-groups" }.SelectMany(path => new (HttpMethod, string, object?)[]
+            {
+                (HttpMethod.Get, path, null), (HttpMethod.Post, path, body), (HttpMethod.Put, $"{path}/1", body), (HttpMethod.Delete, $"{path}/1", null),
+            }),
+        ];
+        Assert.Equal(20, routes.Length);
+        foreach (var (method, path, content) in routes)
+        {
+            Task<HttpResponseMessage> Send(HttpClient client) => client.SendAsync(
+                new HttpRequestMessage(method, $"/api/admin/{path}") { Content = content is null ? null : JsonContent.Create(content) }, Ct);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Send(factory.CreateClient())).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Send(student)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Send(coordinator)).StatusCode);
+        }
+
+        var created = await admin.PostAsJsonAsync("/api/admin/home-programs", new { name = "Studij", level = "Graduate", durationSemesters = 4 }, Ct);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var programId = (await created.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetInt32();
+        var profile = await admin.PostAsJsonAsync($"/api/admin/home-programs/{programId}/profiles", new { name = "Profil" }, Ct);
+        var profileId = (await profile.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetInt32();
+
+        var slot = new { id = 0, semester = 5, slotPosition = 1, ects = 5, courseTypeId = 1, courseId = 1 };
+        var refused = await admin.PutAsJsonAsync($"/api/admin/home-profiles/{profileId}/slots", new { slots = new[] { slot } }, Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var problem = await refused.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal("SEMESTER_OUT_OF_RANGE", problem.GetProperty("code").GetString());
+        Assert.Equal(4, problem.GetProperty("params").GetProperty("durationSemesters").GetInt32());
+
+        var saved = await admin.PutAsJsonAsync($"/api/admin/home-profiles/{profileId}/slots", new { slots = new[] { slot with { semester = 4 } } }, Ct);
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        var inUse = await admin.DeleteAsync($"/api/admin/home-programs/{programId}", Ct);
+        Assert.Equal((HttpStatusCode.Conflict, "IN_USE"), (inUse.StatusCode, await ErrorCode(inUse)));
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/admin/home-profiles/{profileId}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/admin/home-programs/{programId}", Ct)).StatusCode);
+    }
+
+    /// <summary>The foreign keys refuse it until the API checks slot usage itself.</summary>
+    [Fact]
+    public async Task A_slot_that_an_exchange_uses_cannot_be_left_out_of_the_grid()
+    {
+        await using var factory = Factory();
+        var (partner, courses) = await NewPartner();
+        var student = await NewUser();
+        var exchange = await NewExchange(student, partner, coordinator: null);
+        await SaveLearningAgreement(exchange, student, AtExchange(Slot1, courses["A"], 5));
+        var adminId = await NewUser(UserRole.Admin);
+        var admin = await LoggedIn(factory, await Db(db => db.Users.Where(u => u.Id == adminId).Select(u => u.Email).SingleAsync(Ct)));
+
+        var response = await admin.PutAsJsonAsync($"/api/admin/home-profiles/{ProfileId}/slots", new { slots = Array.Empty<object>() }, Ct);
+
+        Assert.Equal((HttpStatusCode.Conflict, "IN_USE"), (response.StatusCode, await ErrorCode(response)));
+        Assert.True(await Db(db => db.HomeSlots.AnyAsync(s => s.Id == Slot1, Ct)));
+    }
+
+    [Fact]
     public async Task The_official_document_is_an_xlsx_with_the_la_and_recognition_sheets()
     {
         await using var factory = Factory();
