@@ -4,7 +4,9 @@ using Loom.Application.Features.Exchanges;
 using Loom.Application.Features.Completion;
 using Loom.Application.Features.Documents;
 using Loom.Application.Features.Admin;
+using Loom.Application.Features.Catalog;
 using Loom.Application.Features.Coordination;
+using Loom.Application.Features.StudyStructure;
 using Loom.Application.Features.Users;
 using Loom.Application.Common.Security;
 using Loom.Domain.Entities;
@@ -44,10 +46,41 @@ public sealed class DemoData(IServiceProvider services, ILogger log)
 
     public async Task SeedAsync()
     {
+        await SeedStudyStructureAsync();
         await SeedCatalogAsync();
         await SeedAccountsAsync();
         await SeedExchangesAsync();
         await SeedVolumeAsync();
+    }
+
+    // ---------------------------------------------------------------- study structure
+
+    /// <summary>A small study that no exchange uses, so all of it can be edited. The "free" rows are in no slot and can be deleted.</summary>
+    private async Task SeedStudyStructureAsync()
+    {
+        const int mandatoryType = 1, electiveType = 4;   // from reference-data.sql
+
+        Task<HomeCourseResponse> Course(int isvuCode, string name, string nameEn) =>
+            Call<HomeCourseService, HomeCourseResponse>(s => s.CreateAsync(new HomeCourseRequest(isvuCode, name, nameEn), default));
+        Task<HomeCourseGroupResponse> Group(int isvuCode, string name, string nameEn) =>
+            Call<HomeCourseGroupService, HomeCourseGroupResponse>(s => s.CreateAsync(new HomeCourseGroupRequest(electiveType, isvuCode, name, nameEn), default));
+
+        var course = await Course(990001, "Demo predmet", "Demo course");
+        var group = await Group(990101, "Demo izborna grupa", "Demo elective group");
+        await Course(990002, "Demo predmet (slobodan)", "Demo course (free)");
+        await Group(990102, "Demo izborna grupa (slobodna)", "Demo elective group (free)");
+        await Call<HomeSlotTypeService, HomeSlotTypeResponse>(s => s.CreateAsync(new HomeSlotTypeRequest("Demo vrsta (slobodna)", "Demo type (free)", "#d9d2e9"), default));
+
+        var program = await Call<HomeProgramService, HomeProgramResponse>(s =>
+            s.CreateAsync(new HomeProgramRequest("Demo studij", "Demo programme", nameof(StudyProgramLevel.Undergraduate), 6), default));
+        var profile = await Call<HomeProfileService, HomeProfileResponse>(s => s.CreateAsync(program.Id, new HomeProfileRequest("Demo profil", "Demo profile"), default));
+        await Call<HomeProfileSlotService, HomeProfileSlotsResponse>(s => s.SaveAsync(profile.Id, new SaveHomeProfileSlotsRequest(
+        [
+            new(0, Semester: 1, SlotPosition: 1, Ects: 20, mandatoryType, course.Id, null),
+            new(0, Semester: 1, SlotPosition: 21, Ects: 10, electiveType, null, group.Id),
+            new(0, Semester: 6, SlotPosition: 1, Ects: 30, electiveType, null, group.Id),
+        ]), default));
+        log.LogInformation("Study structure: a demo programme with one profile, and unused rows to delete");
     }
 
     // ---------------------------------------------------------------- catalogue

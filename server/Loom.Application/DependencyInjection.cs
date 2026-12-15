@@ -7,6 +7,7 @@ using Loom.Application.Features.Documents;
 using Loom.Application.Features.Documents.Official;
 using Loom.Application.Features.Exchanges;
 using Loom.Application.Features.Planning;
+using Loom.Application.Features.StudyStructure;
 using Loom.Application.Features.Users;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -27,6 +28,14 @@ public static class DependencyInjection
         services.AddScoped<PartnerInstitutionService>();
         services.AddScoped<PartnerCourseService>();
         services.AddScoped<CourseMergeService>();
+
+        // Study structure (admin editing of the home catalogue)
+        services.AddScoped<HomeProgramService>();
+        services.AddScoped<HomeProfileService>();
+        services.AddScoped<HomeProfileSlotService>();
+        services.AddScoped<HomeSlotTypeService>();
+        services.AddScoped<HomeCourseService>();
+        services.AddScoped<HomeCourseGroupService>();
 
         // Users, admin, coordination
         services.AddScoped<UserSyncService>();

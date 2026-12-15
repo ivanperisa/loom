@@ -87,6 +87,8 @@ All demo data is created through the real application services (`server/Loom.Dev
 
 **Catalogue:** 60 partner institutions (one soft-deleted, one without courses). *Universidad Politécnica de Madrid* has 150+ courses and near-duplicate codes to try the merge tool on (`ML101`/`ML-101`, `DB200`/`DB 200`/`DB-200`, `SEC300`/`SEC-300`). The TUM course `IN9999` is soft-deleted.
 
+**Study structure:** besides the FER programme, *Demo studij* (6 semesters, one profile) is not used by any exchange, so it can be edited freely. The course, group and slot type marked "(slobodan/slobodna)" are in no slot and can be deleted.
+
 Exchange links are `https://localhost:5173/exchange/00000000-0000-4000-8000-0000000000NN`:
 
 | NN | Exchange | NN | Exchange |
