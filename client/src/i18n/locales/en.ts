@@ -811,7 +811,7 @@ export default {
       REQUEST_ALREADY_PENDING: 'You already have a pending request.',
       SEMESTER_ECTS_INVALID: 'Semester {semester} has {ects} ECTS, but it must have exactly 30.',
       SEMESTER_OUT_OF_RANGE: 'Semester {semester} is outside the programme. Semesters in the programme: {durationSemesters}.',
-      SLOT_IN_USE: '{slot} cannot be changed or removed because exchanges use it ({exchangeCount}). Clone the profile and edit the copy.',
+      SLOT_IN_USE: '{slot} cannot be changed or removed because exchanges use it ({exchangeCount}).',
       SLOT_NOT_IN_PROFILE: '{slot} is not part of this study programme.',
       SLOT_POSITION_INVALID: 'Semester {semester}: the slot starting at column {slotPosition} overlaps another one or does not fit in 30 columns.',
       SLOT_SOURCE_INVALID: 'Semester {semester}: the slot starting at column {slotPosition} needs either a course or a course group.',
