@@ -35,6 +35,7 @@ public sealed class DemoData(IServiceProvider services, ILogger log)
     private const int SlotFree1 = 217, SlotFree2 = 218, SlotSeminar = 219, SlotTransversal = 220;
 
     private int _adminId;
+    private int _demoProfileInUse, _demoSlotInUse;   // exchange 15 uses this slot, so the grid editor keeps it locked
     private readonly Dictionary<string, int> _courses = new();   // partner course code -> id (TUM)
     private readonly Dictionary<string, int> _partners = new();  // short key -> institution id
 
@@ -55,7 +56,7 @@ public sealed class DemoData(IServiceProvider services, ILogger log)
 
     // ---------------------------------------------------------------- study structure
 
-    /// <summary>A small study that no exchange uses, so all of it can be edited. The "free" rows are in no slot and can be deleted.</summary>
+    /// <summary>A small study: "Demo profil" is used by no exchange, one slot of "Demo profil (u uporabi)" is used by exchange 15. The "free" rows are in no slot and can be deleted.</summary>
     private async Task SeedStudyStructureAsync()
     {
         const int mandatoryType = 1, electiveType = 4;   // from reference-data.sql
@@ -80,7 +81,15 @@ public sealed class DemoData(IServiceProvider services, ILogger log)
             new(0, Semester: 1, SlotPosition: 21, Ects: 10, electiveType, null, group.Id),
             new(0, Semester: 6, SlotPosition: 1, Ects: 30, electiveType, null, group.Id),
         ]), default));
-        log.LogInformation("Study structure: a demo programme with one profile, and unused rows to delete");
+
+        var inUse = await Call<HomeProfileService, HomeProfileResponse>(s => s.CreateAsync(program.Id, new HomeProfileRequest("Demo profil (u uporabi)", "Demo profile (in use)"), default));
+        var grid = await Call<HomeProfileSlotService, HomeProfileSlotsResponse>(s => s.SaveAsync(inUse.Id, new SaveHomeProfileSlotsRequest(
+        [
+            new(0, Semester: 3, SlotPosition: 1, Ects: 20, mandatoryType, course.Id, null),
+            new(0, Semester: 3, SlotPosition: 21, Ects: 10, electiveType, null, group.Id),
+        ]), default));
+        (_demoProfileInUse, _demoSlotInUse) = (inUse.Id, grid.Slots[0].Id);
+        log.LogInformation("Study structure: a demo programme with two profiles, and unused rows to delete");
     }
 
     // ---------------------------------------------------------------- catalogue
@@ -294,7 +303,12 @@ public sealed class DemoData(IServiceProvider services, ILogger log)
         await NewExchange(14, claim, _partners["polimi"], coordinator: _ana, requester: _ana);
         await AccessLink(14);
 
-        log.LogInformation("Exchanges: 14 scenario exchanges");
+        // 15. Placeholder on "Demo profil (u uporabi)": its learning agreement locks one slot of that grid
+        var structure = await Placeholder("Sara Struktura", "0036999003");
+        var g15 = await NewExchange(15, structure, tum, coordinator: _ana, requester: _ana, profileId: _demoProfileInUse);
+        await SaveLearningAgreement(g15, structure, AtExchange(_demoSlotInUse, c["IN2064"], 8));
+
+        log.LogInformation("Exchanges: 15 scenario exchanges");
     }
 
     private async Task RecognitionScenario(Guid exchange, int student, bool finish)
@@ -383,9 +397,10 @@ public sealed class DemoData(IServiceProvider services, ILogger log)
     }
 
     private async Task<Guid> NewExchange(int number, int student, int partnerInstitution, int? coordinator,
-        int? requester = null, string year = Year, ExchangeSemester semester = ExchangeSemester.Winter, List<int>? studySemesters = null)
+        int? requester = null, string year = Year, ExchangeSemester semester = ExchangeSemester.Winter, List<int>? studySemesters = null,
+        int profileId = ProfileId)
     {
-        var request = new CreateExchangeRequest(ProfileId, partnerInstitution, year, semester.ToString(), studySemesters ?? [3],
+        var request = new CreateExchangeRequest(profileId, partnerInstitution, year, semester.ToString(), studySemesters ?? [3],
             CoordinatorId: coordinator, TargetStudentId: requester is null ? null : student);
         var created = await Call<ExchangeService, ExchangeResponse>(s => s.CreateAsync(request, default), actor: requester ?? student);
 

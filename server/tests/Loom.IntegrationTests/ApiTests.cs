@@ -89,7 +89,7 @@ public class ApiTests(DatabaseFixture fixture) : HttpTest(fixture)
         var profile = await admin.PostAsJsonAsync($"/api/admin/home-programs/{programId}/profiles", new { name = "Profil" }, Ct);
         var profileId = (await profile.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetInt32();
 
-        var slot = new { id = 0, semester = 5, slotPosition = 1, ects = 5, courseTypeId = 1, courseId = 1 };
+        var slot = new { id = 0, semester = 5, slotPosition = 1, ects = 30, courseTypeId = 1, courseId = 1 };
         var refused = await admin.PutAsJsonAsync($"/api/admin/home-profiles/{profileId}/slots", new { slots = new[] { slot } }, Ct);
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         var problem = await refused.Content.ReadFromJsonAsync<JsonElement>(Ct);
@@ -104,7 +104,6 @@ public class ApiTests(DatabaseFixture fixture) : HttpTest(fixture)
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/admin/home-programs/{programId}", Ct)).StatusCode);
     }
 
-    /// <summary>The foreign keys refuse it until the API checks slot usage itself.</summary>
     [Fact]
     public async Task A_slot_that_an_exchange_uses_cannot_be_left_out_of_the_grid()
     {
@@ -118,7 +117,7 @@ public class ApiTests(DatabaseFixture fixture) : HttpTest(fixture)
 
         var response = await admin.PutAsJsonAsync($"/api/admin/home-profiles/{ProfileId}/slots", new { slots = Array.Empty<object>() }, Ct);
 
-        Assert.Equal((HttpStatusCode.Conflict, "IN_USE"), (response.StatusCode, await ErrorCode(response)));
+        Assert.Equal((HttpStatusCode.Conflict, "SLOT_IN_USE"), (response.StatusCode, await ErrorCode(response)));
         Assert.True(await Db(db => db.HomeSlots.AnyAsync(s => s.Id == Slot1, Ct)));
     }
 

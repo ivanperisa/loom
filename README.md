@@ -87,7 +87,7 @@ All demo data is created through the real application services (`server/Loom.Dev
 
 **Catalogue:** 60 partner institutions (one soft-deleted, one without courses). *Universidad Politécnica de Madrid* has 150+ courses and near-duplicate codes to try the merge tool on (`ML101`/`ML-101`, `DB200`/`DB 200`/`DB-200`, `SEC300`/`SEC-300`). The TUM course `IN9999` is soft-deleted.
 
-**Study structure:** besides the FER programme, *Demo studij* (6 semesters, one profile) is not used by any exchange, so it can be edited freely. The course, group and slot type marked "(slobodan/slobodna)" are in no slot and can be deleted.
+**Study structure:** besides the FER programme there is *Demo studij* (6 semesters). Its profile *Demo profil* is not used by any exchange, so it can be edited freely; it has a slot in semester 6, so the programme cannot be shortened (`SEMESTER_OUT_OF_RANGE`). In *Demo profil (u uporabi)* exchange 15 uses the slot in semester 3, column 1: that slot is locked (`SLOT_IN_USE`), the other one can change. The course, group and slot type marked "(slobodan/slobodna)" are in no slot and can be deleted.
 
 Exchange links are `https://localhost:5173/exchange/00000000-0000-4000-8000-0000000000NN`:
 
@@ -98,8 +98,8 @@ Exchange links are `https://localhost:5173/exchange/00000000-0000-4000-8000-0000
 | 03 | s.draft.message | 12 | s.nocoordinator |
 | 04 | s.approved | 13 | guest placeholder (Gita Guest) |
 | 05 | s.reopened | 14 | placeholder claimed by claim.student |
-| 06 | s.history | 101–120 | student01–20 |
-| 07 | s.recognition.draft | | |
+| 06 | s.history | 15 | placeholder Sara Struktura on *Demo profil (u uporabi)* |
+| 07 | s.recognition.draft | 101–120 | student01–20 |
 
 ## Tests
 

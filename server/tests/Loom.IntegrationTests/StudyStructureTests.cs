@@ -66,15 +66,15 @@ public class StudyStructureTests(DatabaseFixture fixture) : IntegrationTest(fixt
     {
         var profile = await NewProfile(duration: 6);
 
-        var created = (await Save(profile, Course(0, semester: 5, position: 1), Group(0, semester: 5, position: 6), Group(0, semester: 6, position: 1))).Slots;
-        Assert.Equal([(5, 1), (5, 6), (6, 1)], created.Select(s => (s.Semester, s.SlotPosition)));
+        var created = (await Save(profile, Course(0, semester: 5, position: 1, ects: 10), Group(0, semester: 5, position: 11, ects: 20), Group(0, semester: 6, position: 1, ects: 30))).Slots;
+        Assert.Equal([(5, 1), (5, 11), (6, 1)], created.Select(s => (s.Semester, s.SlotPosition)));
         Assert.Equal((CourseId, 222496, "Napredni algoritmi i strukture podataka", null), (created[0].CourseId, created[0].CourseIsvuCode, created[0].CourseName, created[0].CourseGroupId));
         Assert.Equal((GroupId, 18760, "Izborni kolegij", null), (created[1].CourseGroupId, created[1].CourseGroupIsvuCode, created[1].CourseGroupName, created[1].CourseId));
         Assert.Equal(("Obavezni predmeti", "#e2efda", 0), (created[0].CourseTypeName, created[0].Color, created[0].ExchangeCount));
 
-        // The first slot becomes a group in another column, the second is left out, one is new.
-        var changed = (await Save(profile, Group(created[0].Id, semester: 5, position: 11), created[2].ToRequest(), Course(0, semester: 1, position: 1))).Slots;
-        Assert.Equal([(1, 1), (5, 11), (6, 1)], changed.Select(s => (s.Semester, s.SlotPosition)));
+        // The first slot becomes a group in another column, the second is left out, a new one takes its place.
+        var changed = (await Save(profile, Group(created[0].Id, semester: 5, position: 21, ects: 10), created[2].ToRequest(), Course(0, semester: 5, position: 1, ects: 20))).Slots;
+        Assert.Equal([(5, 1), (5, 21), (6, 1)], changed.Select(s => (s.Semester, s.SlotPosition)));
         Assert.Equal([created[0].Id, created[2].Id], changed.Skip(1).Select(s => s.Id));
         Assert.Equal((null, GroupId, ElectiveType), (changed[1].CourseId, changed[1].CourseGroupId, changed[1].CourseTypeId));
 
@@ -83,38 +83,111 @@ public class StudyStructureTests(DatabaseFixture fixture) : IntegrationTest(fixt
     }
 
     [Fact]
+    public async Task A_grid_that_keeps_every_rule_is_saved()
+    {
+        // One source per slot, semester 3 is the last one, the slots touch and end at column 30, semester 2 stays empty.
+        var profile = await NewProfile(duration: 3);
+
+        var saved = (await Save(profile, Course(0, 1, position: 1, ects: 20), Group(0, 1, position: 21, ects: 10), Course(0, semester: 3, position: 1, ects: 30))).Slots;
+
+        Assert.Equal([(1, 1, 20), (1, 21, 10), (3, 1, 30)], saved.Select(s => (s.Semester, s.SlotPosition, s.Ects)));
+    }
+
+    [Fact]
     public async Task An_invalid_grid_is_refused_and_nothing_is_saved()
     {
         var profile = await NewProfile(duration: 2);
-        var slot = Assert.Single((await Save(profile, Course(0, semester: 1, position: 1))).Slots).ToRequest();
+        var slot = Assert.Single((await Save(profile, Course(0, semester: 1, position: 1, ects: 30))).Slots).ToRequest();
 
-        async Task Refused(string code, HomeProfileSlotRequest invalid)
+        // The saved slot shrinks to columns 1-20; the slot under test would fill columns 21-30.
+        async Task<Error> Refused(string code, HomeProfileSlotRequest invalid)
         {
             var result = await Call<HomeProfileSlotService, HomeProfileSlotsResponse>(
-                s => s.SaveAsync(profile, new SaveHomeProfileSlotsRequest([slot with { SlotPosition = 6 }, invalid]), Ct));
+                s => s.SaveAsync(profile, new SaveHomeProfileSlotsRequest([slot with { Ects = 20 }, invalid]), Ct));
             Assert.Equal(code, result.FirstError.Code);
+            return result.FirstError;
         }
 
-        await Refused("SLOT_SOURCE_INVALID", Course(0, 1, 11) with { CourseGroupId = GroupId });
-        await Refused("SLOT_SOURCE_INVALID", Course(0, 1, 11) with { CourseId = null });
-        await Refused("SEMESTER_OUT_OF_RANGE", Course(0, semester: 3, position: 11));
-        await Refused("SEMESTER_OUT_OF_RANGE", Course(0, semester: 0, position: 11));
-        await Refused("SLOT_POSITION_INVALID", Course(0, 1, position: 31));
-        await Refused("SLOT_TYPE_NOT_FOUND", Course(0, 1, 11) with { CourseTypeId = -1 });
-        await Refused("COURSE_NOT_FOUND", Course(0, 1, 11) with { CourseId = -1 });
-        await Refused("COURSE_GROUP_NOT_FOUND", Group(0, 1, 11) with { CourseGroupId = -1 });
-        await Refused("SLOT_NOT_IN_PROFILE", Course(Slot1, 1, 11));   // belongs to another profile
-        await Refused("SLOT_NOT_IN_PROFILE", slot);                   // the same slot twice
+        await Refused("SLOT_SOURCE_INVALID", Course(0, 1, 21, 10) with { CourseGroupId = GroupId });
+        await Refused("SLOT_SOURCE_INVALID", Course(0, 1, 21, 10) with { CourseId = null });
+        await Refused("SEMESTER_OUT_OF_RANGE", Course(0, semester: 3, position: 21, ects: 10));
+        await Refused("SEMESTER_OUT_OF_RANGE", Course(0, semester: 0, position: 21, ects: 10));
+        await Refused("SLOT_POSITION_INVALID", Course(0, 1, position: 20, ects: 10));   // overlaps column 20
+        await Refused("SLOT_POSITION_INVALID", Course(0, 1, position: 22, ects: 10));   // ends at column 31
+        await Refused("SLOT_POSITION_INVALID", Course(0, 1, position: 21, ects: 0));
+        var ects = await Refused("SEMESTER_ECTS_INVALID", Course(0, 1, 21, ects: 5));
+        Assert.Equal((1, 25), ((int)ects.Metadata!["semester"], (int)ects.Metadata["ects"]));
+        await Refused("SLOT_TYPE_NOT_FOUND", Course(0, 1, 21, 10) with { CourseTypeId = -1 });
+        await Refused("COURSE_NOT_FOUND", Course(0, 1, 21, 10) with { CourseId = -1 });
+        await Refused("COURSE_GROUP_NOT_FOUND", Group(0, 1, 21, 10) with { CourseGroupId = -1 });
+        await Refused("SLOT_NOT_IN_PROFILE", Course(Slot1, 1, 21, 10));                 // belongs to another profile
+        await Refused("SLOT_NOT_IN_PROFILE", slot with { SlotPosition = 21, Ects = 10 }); // the same slot twice
 
-        Assert.Equal(1, Assert.Single((await Ok<HomeProfileSlotService, HomeProfileSlotsResponse>(s => s.GetAsync(profile, Ct))).Slots).SlotPosition);
+        Assert.Equal(30, Assert.Single((await Ok<HomeProfileSlotService, HomeProfileSlotsResponse>(s => s.GetAsync(profile, Ct))).Slots).Ects);
         Assert.Equal("HOME_PROFILE_NOT_FOUND", (await Call<HomeProfileSlotService, HomeProfileSlotsResponse>(s => s.GetAsync(-1, Ct))).FirstError.Code);
+    }
+
+    [Fact]
+    public async Task A_programme_is_not_shortened_below_its_slots()
+    {
+        var program = await NewProgram(duration: 4);
+        var profile = (await Ok<HomeProfileService, HomeProfileResponse>(s => s.CreateAsync(program.Id, new HomeProfileRequest("Profil", null), Ct))).Id;
+        await Save(profile, Course(0, semester: 4, position: 1, ects: 30));
+        var shorter = new HomeProgramRequest(program.Name, null, "Undergraduate", 3);
+
+        var refused = (await Call<HomeProgramService, HomeProgramResponse>(s => s.UpdateAsync(program.Id, shorter, Ct))).FirstError;
+        Assert.Equal(("SEMESTER_OUT_OF_RANGE", 4, 3), (refused.Code, (int)refused.Metadata!["semester"], (int)refused.Metadata["durationSemesters"]));
+
+        // Without the slot in semester 4 it can be shortened.
+        await Save(profile);
+        Assert.Equal(3, (await Ok<HomeProgramService, HomeProgramResponse>(s => s.UpdateAsync(program.Id, shorter, Ct))).DurationSemesters);
+    }
+
+    [Fact]
+    public async Task A_slot_that_an_exchange_uses_cannot_be_changed_or_removed()
+    {
+        var profile = await NewProfile(duration: 4);
+        var slots = (await Save(profile, Course(0, 3, 1, 10), Course(0, 3, 11, 10), Course(0, 3, 21, 10))).Slots;
+        var (partner, courses) = await NewPartner();
+        var student = await NewUser();
+        await Db(db =>
+        {
+            db.Exchanges.Add(new Exchange
+            {
+                StudentId = student, HomeProfileId = profile, PartnerInstitutionId = partner, AcademicYear = "2025/2026",
+                SemesterType = ExchangeSemester.Winter, StudySemesters = [3],
+                LearningAgreement = new LearningAgreement
+                {
+                    Entries = [new LearningAgreementEntry { HomeSlotId = slots[0].Id, Mode = SlotMode.AtExchange, PartnerCourseId = courses["A"], AwardedEcts = 2 }],
+                },
+            });
+            return db.SaveChangesAsync(Ct);
+        });
+        var (used, free1, free2) = (slots[0].ToRequest(), slots[1].ToRequest(), slots[2].ToRequest());
+
+        async Task Refused(params HomeProfileSlotRequest[] grid)
+        {
+            var error = (await Call<HomeProfileSlotService, HomeProfileSlotsResponse>(s => s.SaveAsync(profile, new SaveHomeProfileSlotsRequest([.. grid]), Ct))).FirstError;
+            Assert.Equal((ErrorType.Conflict, "SLOT_IN_USE"), (error.Type, error.Code));
+            Assert.Equal((used.Id, 1), ((int)error.Metadata!["slotId"], (int)error.Metadata["exchangeCount"]));
+        }
+
+        await Refused();                                                                 // removed with the whole grid
+        await Refused(free1 with { SlotPosition = 1, Ects = 20 }, free2);                 // removed, its columns taken
+        await Refused(used with { SlotPosition = 11 }, free1 with { SlotPosition = 1 }, free2);   // moved
+        await Refused(used with { CourseTypeId = ElectiveType }, free1, free2);          // another type
+        await Refused(used with { CourseId = null, CourseGroupId = GroupId }, free1, free2);   // a group instead of the course
+
+        // Sent back unchanged, it lets the slots around it change.
+        var saved = (await Save(profile, used, free1 with { Ects = 20 })).Slots;
+        Assert.Equal([(used.Id, 10, 1), (free1.Id, 20, 0)], saved.Select(s => (s.Id, s.Ects, s.ExchangeCount)));
     }
 
     [Fact]
     public async Task Exchange_count_is_the_number_of_different_exchanges_on_a_slot()
     {
         var profile = await NewProfile(duration: 4);
-        var slots = (await Save(profile, Course(0, 3, 1), Course(0, 3, 6), Course(0, 3, 11))).Slots;
+        var slots = (await Save(profile, Course(0, 3, 1, 10), Course(0, 3, 11, 10), Course(0, 3, 21, 10))).Slots;
         var (partner, courses) = await NewPartner();
         var student = await NewUser();
         await Db(async db =>
@@ -228,8 +301,8 @@ public class StudyStructureTests(DatabaseFixture fixture) : IntegrationTest(fixt
     private Task<HomeProfileSlotsResponse> Save(int profile, params HomeProfileSlotRequest[] slots) =>
         Ok<HomeProfileSlotService, HomeProfileSlotsResponse>(s => s.SaveAsync(profile, new SaveHomeProfileSlotsRequest([.. slots]), Ct));
 
-    private static HomeProfileSlotRequest Course(int id, int semester, int position) => new(id, semester, position, 5, MandatoryType, CourseId, null);
-    private static HomeProfileSlotRequest Group(int id, int semester, int position) => new(id, semester, position, 5, ElectiveType, null, GroupId);
+    private static HomeProfileSlotRequest Course(int id, int semester, int position, int ects) => new(id, semester, position, ects, MandatoryType, CourseId, null);
+    private static HomeProfileSlotRequest Group(int id, int semester, int position, int ects) => new(id, semester, position, ects, ElectiveType, null, GroupId);
 }
 
 internal static class HomeProfileSlotExtensions

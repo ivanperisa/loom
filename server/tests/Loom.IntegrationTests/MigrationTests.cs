@@ -42,8 +42,8 @@ public class MigrationTests(DatabaseFixture fixture) : IntegrationTest(fixture)
         await using (var scope = services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var scenarioGuids = Enumerable.Range(1, 14).Select(DemoData.ExchangeGuid).ToList();
-            Assert.Equal(14, await db.Exchanges.CountAsync(e => scenarioGuids.Contains(e.Guid), Ct));
+            var scenarioGuids = Enumerable.Range(1, 15).Select(DemoData.ExchangeGuid).ToList();
+            Assert.Equal(15, await db.Exchanges.CountAsync(e => scenarioGuids.Contains(e.Guid), Ct));
             Assert.True(await db.Recognitions.AnyAsync(r => r.Status == Domain.Enums.DocumentStatus.Approved, Ct));
         }
     }

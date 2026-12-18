@@ -20,6 +20,7 @@ Each folder holds its services, contracts (requests/responses), errors and proje
 | Feature | Covers |
 |---|---|
 | `Catalog` | Home catalogue (cached), partner institutions, partner courses, course merge |
+| `StudyStructure` | Admin editing of the home study structure: programmes, profiles, slot grid (validation, slots used by exchanges stay locked), slot types, home courses, course groups |
 | `Users` | Login sync, own account (me, onboarding, profile, coordinator request), claiming a placeholder, coordinator assignment |
 | `Admin` | User list/edit/roles, coordinator requests, coordinator whitelist |
 | `Coordination` | Coordinator directory, a coordinator's students and placeholder students |

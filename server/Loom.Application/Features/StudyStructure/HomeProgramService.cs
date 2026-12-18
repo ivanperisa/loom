@@ -34,6 +34,10 @@ public sealed class HomeProgramService(IAppDbContext db)
         var applied = Apply(program, request);
         if (applied.IsError) return applied.Errors;
 
+        // A shorter programme must still hold every slot of its profiles.
+        var lastSemester = await db.HomeSlots.Where(s => s.Profile.ProgramId == programId).MaxAsync(s => (int?)s.Semester, ct);
+        if (lastSemester > program.DurationSemesters) return StudyStructureErrors.SemesterOutOfRange(lastSemester.Value, program.DurationSemesters);
+
         await db.SaveChangesAsync(ct);
         return program.ToResponse();
     }
