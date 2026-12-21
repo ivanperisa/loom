@@ -3014,6 +3014,7 @@ export interface components {
             /** Format: int32 */
             agreedVersionNo: number | null;
             agreed: components["schemas"]["AgreedEntryResponse"][];
+            proposed: components["schemas"]["AgreedEntryResponse"][];
             /** Format: date-time */
             lastModifiedAt: string | null;
             lastModifiedByName: string | null;

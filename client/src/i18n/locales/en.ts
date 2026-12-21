@@ -396,7 +396,7 @@ export default {
     AfterExchange: 'After exchange',
   },
   recognition: {
-    noAgreed: 'The agreed recognition appears once the coordinator approves the learning agreement.',
+    noAgreed: 'The recognition appears once courses are added to the learning agreement.',
     startedBy: 'started on {date} ({name})',
     approvedHint: 'Approved by the coordinator. To change something, the coordinator sends it back to draft.',
     status: {
@@ -416,6 +416,8 @@ export default {
       failed: 'Could not start final recognition',
     },
     agreedMappingTitle: 'Agreed mapping',
+    proposedMappingTitle: 'Planned mapping',
+    proposedHint: 'Preview of the learning agreement as saved now. It is not approved yet and can still change; once the coordinator approves it, this becomes the agreed mapping.',
     finalRecognitionTitle: 'Final recognition and grades',
     finalRecognitionHint:
       'Enter grades, exam dates and pass/fail status here. Courses can be moved or split in the Mapping Scheme.',

@@ -17,7 +17,7 @@ namespace Loom.Application.Features.Completion;
 /// placement in the mapping scheme. The coordinator approves the results; each approval with changes is a version.
 /// </summary>
 public sealed class RecognitionService(
-    IAppDbContext db, ExchangeAccess access, ICurrentActor actor, ResultsGuard guard, VersionStore versions)
+    IAppDbContext db, ExchangeAccess access, ICurrentActor actor, ResultsGuard guard, VersionStore versions, LearningAgreementContent content)
 {
     public async Task<ErrorOr<RecognitionResponse>> GetAsync(Guid exchangeGuid, CancellationToken ct)
     {
@@ -217,6 +217,8 @@ public sealed class RecognitionService(
             .FirstOrDefaultAsync(r => r.ExchangeId == exchangeId, ct);
         var agreed = await versions.LatestApprovedAsync(exchangeId, DocumentKind.LearningAgreement, ct);
         var isStarted = recognition?.IsStarted ?? false;
+        var agreedPayload = agreed is null ? null : VersionStore.Deserialize<LearningAgreementVersionPayload>(agreed);
+        var proposedPayload = agreed is null && !isStarted ? await content.CaptureAsync(exchangeId, ct) : null;
 
         return new RecognitionResponse(
             exchangeId,
@@ -227,7 +229,8 @@ public sealed class RecognitionService(
             recognition?.StartedByUser?.Name,
             CanStart: !isStarted && learningAgreementStatus == DocumentStatus.Approved && agreed is not null,
             agreed?.VersionNo,
-            agreed is null ? [] : await AgreedEntriesAsync(agreed, ct),
+            agreedPayload is null ? [] : await AgreedEntriesAsync(agreedPayload, ct),
+            proposedPayload is null ? [] : await AgreedEntriesAsync(proposedPayload, ct),
             recognition?.UpdatedAt,
             recognition?.LastModifiedByUser?.Name,
             recognition?.SignedAt,
@@ -235,11 +238,9 @@ public sealed class RecognitionService(
             await versions.ApprovedCountAsync(exchangeId, DocumentKind.Recognition, ct));
     }
 
-    /// <summary>Table 1: the approved learning agreement version's courses, with today's slot and course details (falling back to the stored copy).</summary>
-    private async Task<List<AgreedEntryResponse>> AgreedEntriesAsync(DocumentVersion agreed, CancellationToken ct)
+    /// <summary>Table 1 (or its preview): a learning agreement's courses, with today's slot and course details (falling back to the stored copy).</summary>
+    private async Task<List<AgreedEntryResponse>> AgreedEntriesAsync(LearningAgreementVersionPayload payload, CancellationToken ct)
     {
-        var payload = VersionStore.Deserialize<LearningAgreementVersionPayload>(agreed);
-        if (payload is null) return [];
         var rows = payload.Entries.Where(e => e.PartnerCourseId.HasValue).ToList();
 
         var slotIds = rows.Select(e => e.HomeSlotId).Distinct().ToList();
