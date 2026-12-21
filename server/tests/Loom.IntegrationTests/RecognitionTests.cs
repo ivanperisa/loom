@@ -79,6 +79,26 @@ public class RecognitionTests(DatabaseFixture fixture) : IntegrationTest(fixture
     }
 
     [Fact]
+    public async Task Before_the_first_approval_the_saved_la_is_shown_as_a_preview()
+    {
+        var student = await NewUser();
+        var coordinator = await NewUser(UserRole.Coordinator);
+        var (partner, courses) = await NewPartner();
+        var exchange = await NewExchange(student, partner, coordinator);
+        await SaveLearningAgreement(exchange, student, AtExchange(Slot1, courses["A"], 5), AtExchange(Slot2, courses["B"], 3));
+
+        var draft = await Ok<RecognitionService, RecognitionResponse>(x => x.GetAsync(exchange, Ct), actor: coordinator);
+        Assert.Empty(draft.Agreed);
+        Assert.Null(draft.AgreedVersionNo);
+        Assert.Equal([("A", 5m), ("B", 3m)], draft.Proposed.Select(e => (e.PartnerCourseCode, e.AwardedEcts)).Order());
+
+        await Approve(exchange, coordinator);
+        var approved = await Ok<RecognitionService, RecognitionResponse>(x => x.GetAsync(exchange, Ct), actor: coordinator);
+        Assert.Equal(["A", "B"], approved.Agreed.Select(e => e.PartnerCourseCode).Order());
+        Assert.Empty(approved.Proposed);
+    }
+
+    [Fact]
     public async Task Starting_freezes_the_la_for_good_and_copies_the_approved_version_into_the_results()
     {
         var s = await StartedExchange();

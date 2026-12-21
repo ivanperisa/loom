@@ -19,13 +19,18 @@ public record RecognitionResponse(
     /// <summary>The learning agreement version table 1 shows (null before the first approval).</summary>
     int? AgreedVersionNo,
     List<AgreedEntryResponse> Agreed,
+    /// <summary>
+    /// Before the first approval: the learning agreement as saved now, shown in the same layout so the planned recognition can be
+    /// checked early. Empty once a version is approved (table 1 takes over) or final recognition has started.
+    /// </summary>
+    List<AgreedEntryResponse> Proposed,
     DateTime? LastModifiedAt,
     string? LastModifiedByName,
     DateTime? SignedAt,
     string? SignedByName,
     int ApprovedVersionCount);
 
-/// <summary>A row of table 1: one agreed course placement from the approved learning agreement.</summary>
+/// <summary>A row of table 1 (or its preview): one course placement from the learning agreement.</summary>
 public record AgreedEntryResponse(
     string Id,
     int HomeSlotId,

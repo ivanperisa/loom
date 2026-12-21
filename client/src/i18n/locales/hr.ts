@@ -398,7 +398,7 @@ export default {
     AfterExchange: 'Nakon razmjene',
   },
   recognition: {
-    noAgreed: 'Dogovoreno priznavanje pojavljuje se kad koordinator odobri ugovor o učenju.',
+    noAgreed: 'Priznavanje se pojavljuje kad se u ugovor o učenju dodaju predmeti.',
     startedBy: 'započeto {date} ({name})',
     approvedHint: 'Odobrio koordinator. Za izmjene ga koordinator vraća u nacrt.',
     status: {
@@ -420,6 +420,8 @@ export default {
     notApproved: 'Priznavanje je dostupno tek nakon potisivanja razmjene.',
     noEntries: 'Nema stavki za priznavanje.',
     agreedMappingTitle: 'Dogovoreno preslikavanje',
+    proposedMappingTitle: 'Planirano preslikavanje',
+    proposedHint: 'Pregled ugovora o učenju kako je trenutno spremljen. Još nije odobren i može se mijenjati; kad ga koordinator odobri, postaje dogovoreno preslikavanje.',
     finalRecognitionTitle: 'Konačno priznavanje i ocjene',
     finalRecognitionHint:
       'Ovdje se unose ocjene, datum ispita i status položenosti. Predmeti se premještaju ili dijele u Shemi preslikavanja.',

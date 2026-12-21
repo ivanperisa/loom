@@ -4846,6 +4846,7 @@
           "lastModifiedAt",
           "lastModifiedByName",
           "message",
+          "proposed",
           "signedAt",
           "signedByName",
           "startedAt",
@@ -4890,6 +4891,12 @@
             "nullable": true
           },
           "agreed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgreedEntryResponse"
+            }
+          },
+          "proposed": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AgreedEntryResponse"

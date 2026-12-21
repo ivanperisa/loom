@@ -17,7 +17,8 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 import PanelHeaderBar from '@/components/common/PanelHeaderBar.vue'
 import AuditInfo from '@/components/common/AuditInfo.vue'
 import ErrorAlert from '@/components/common/ErrorAlert.vue'
-import { ChevronDownIcon, ClockIcon, FileTextIcon, FileSpreadsheetIcon } from '@lucide/vue'
+
+import { ChevronDownIcon, ClockIcon, FileTextIcon, FileSpreadsheetIcon } from '@lucide/vue'
 import ActionSheet, { type SheetAction } from '@/components/common/ActionSheet.vue'
 
 const props = defineProps<{
@@ -67,6 +68,10 @@ function byCourseName<T extends { partnerCourseName: string | null }>(entries: T
 
 // Table 1: the latest approved learning agreement version (computed by the server, never the draft).
 const agreedEntries = computed(() => byCourseName(recognition.value?.agreed ?? []).map((e) => ({ ...e, enrollmentStatus: null })))
+
+// Before the first approval: the saved learning agreement in the same layout, so the planned recognition can be checked early.
+const proposedEntries = computed(() => byCourseName(recognition.value?.proposed ?? []).map((e) => ({ ...e, enrollmentStatus: null })))
+const showsProposed = computed(() => agreedEntries.value.length === 0 && proposedEntries.value.length > 0)
 
 // Table 2: one result per partner course; the mapping scheme's placements carry it.
 const resultEntries = computed(() => byCourseName(mappingSchemeQuery.data.value?.entries ?? []))
@@ -226,9 +231,13 @@ function downloadOfficial() {
 
       <!-- Table 1: agreed recognition (frozen once final recognition starts) -->
       <h3 class="mb-2 text-sm font-semibold text-light/80">
-        {{ t('recognition.agreedMappingTitle') }}
+        {{ showsProposed ? t('recognition.proposedMappingTitle') : t('recognition.agreedMappingTitle') }}
       </h3>
-      <div v-if="agreedEntries.length === 0" class="rounded-xl border border-primary/20 bg-dark-2 p-8 text-center">
+      <template v-if="showsProposed">
+        <RecognitionTable :entries="proposedEntries" :readonly="true" />
+        <p class="mt-2 text-xs text-light/50">{{ t('recognition.proposedHint') }}</p>
+      </template>
+      <div v-else-if="agreedEntries.length === 0" class="rounded-xl border border-primary/20 bg-dark-2 p-8 text-center">
         <p class="text-light/60">{{ t('recognition.noAgreed') }}</p>
       </div>
       <RecognitionTable v-else :entries="agreedEntries" :readonly="true" />
